@@ -10,18 +10,19 @@
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
   <style>
     :root {
-      --bg: #F7F6F2;
+      --bg: #F6F7F5;
       --surface: #FFFFFF;
-      --surface-subtle: #F0EEE8;
-      --border: #E6E4DD;
-      --text: #1A1B1E;
-      --text-muted: #66676D;
-      --accent: #1A1B1E;
-      --gold: #B89F72;
-      --sage: #3F7D58;
-      --amber: #C98A2E;
-      --danger: #B8423A;
-      --shadow: 0 2px 10px rgba(26, 27, 30, 0.04);
+      --surface-subtle: #EDF0EC;
+      --border: #E2E6E0;
+      --text: #181A19;
+      --text-muted: #5E6460;
+      --accent: #181A19;
+      --sage-bg: #DCE6DF;
+      --sage-text: #274E37;
+      --sage: #2E6F48;
+      --amber: #C5862B;
+      --danger: #B54139;
+      --shadow: 0 2px 10px rgba(24, 26, 25, 0.04);
       --radius: 16px;
       --radius-sm: 11px;
     }
@@ -33,7 +34,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 96px 0;
+      padding: 0 0 98px 0;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
@@ -50,7 +51,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(247, 246, 242, 0.9);
+      background: rgba(246, 247, 245, 0.9);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
@@ -66,6 +67,23 @@
       align-items: center;
       gap: 10px;
       min-width: 0;
+    }
+
+    /* Original W&M Signet Badge (unchanged aesthetic) */
+    .wm-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--sage-bg);
+      color: var(--sage-text);
+      border: 1px solid rgba(39, 78, 55, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
     }
 
     .brand-title-wrap {
@@ -86,7 +104,6 @@
     .brand-sub {
       font-size: 11px;
       color: var(--text-muted);
-      letter-spacing: 0.02em;
     }
 
     .header-actions {
@@ -155,7 +172,7 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--gold);
+      background: var(--sage);
     }
 
     /* Main Container */
@@ -213,7 +230,7 @@
 
     .progress-fill {
       height: 100%;
-      background: var(--text);
+      background: var(--sage);
       border-radius: 999px;
       transition: width 0.25s ease, background-color 0.25s ease;
     }
@@ -288,7 +305,7 @@
     }
 
     .cat-item:active {
-      border-color: var(--gold);
+      border-color: var(--sage);
     }
 
     .cat-row-top {
@@ -344,7 +361,7 @@
     .cat-bar-fill {
       height: 100%;
       border-radius: 999px;
-      background: var(--text);
+      background: var(--sage);
       transition: width 0.2s ease;
     }
 
@@ -579,8 +596,8 @@
       border-radius: 50%;
       background: var(--text);
       color: #FFFFFF;
-      border: 1px solid rgba(184, 159, 114, 0.45);
-      box-shadow: 0 8px 24px rgba(26, 27, 30, 0.22);
+      border: none;
+      box-shadow: 0 8px 24px rgba(24, 26, 25, 0.22);
       font-size: 24px;
       line-height: 1;
       cursor: pointer;
@@ -636,7 +653,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(26, 27, 30, 0.42);
+      background: rgba(24, 26, 25, 0.42);
       z-index: 40;
       display: none;
       align-items: flex-end;
@@ -744,17 +761,11 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <!-- Minimalist W&M Architectural Signet -->
-      <svg id="wm-signet-svg" width="32" height="32" viewBox="0 0 180 180" aria-hidden="true">
-        <rect x="6" y="6" width="168" height="168" rx="40" fill="#1A1B1E" />
-        <circle cx="90" cy="90" r="62" fill="none" stroke="#F7F6F2" stroke-opacity="0.28" stroke-width="1.5" />
-        <path d="M40 66 L54 114 L67 78 L80 114 L94 66" fill="none" stroke="#F7F6F2" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M108 114 L108 66 L124 94 L140 66 L140 114" fill="none" stroke="#F7F6F2" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-        <circle cx="90" cy="130" r="3.5" fill="#B89F72" />
-      </svg>
+      <!-- Original W&M Badge Logo -->
+      <div class="wm-badge" id="wm-badge-el" aria-hidden="true">W&amp;M</div>
       <div class="brand-title-wrap">
         <span class="brand-title">Haushaltsbudget</span>
-        <span class="brand-sub">W&amp;M · Wien</span>
+        <span class="brand-sub">Wien · 10+1 Töpfe</span>
       </div>
     </div>
 
@@ -852,23 +863,23 @@
   <!-- SheetJS for real .xlsx export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
-    // Generate high-res Apple Touch Icon from the geometric W&M SVG signet
+    // Generate Apple Touch Icon matching the original W&M sage badge
     (function generateTouchIcon() {
-      const svgEl = document.getElementById("wm-signet-svg");
-      if (!svgEl) return;
-      const serializer = new XMLSerializer();
-      const svgStr = serializer.serializeToString(svgEl);
-      const img = new Image();
-      img.onload = function () {
-        const canvas = document.createElement("canvas");
-        canvas.width = 180;
-        canvas.height = 180;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, 180, 180);
-        const link = document.getElementById("apple-touch-icon-link");
-        if (link) link.href = canvas.toDataURL("image/png");
-      };
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+      const canvas = document.createElement("canvas");
+      canvas.width = 180;
+      canvas.height = 180;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#DCE6DF";
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 180, 180, 40);
+      ctx.fill();
+      ctx.fillStyle = "#274E37";
+      ctx.font = "700 64px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("W&M", 90, 94);
+      const link = document.getElementById("apple-touch-icon-link");
+      if (link) link.href = canvas.toDataURL("image/png");
     })();
 
     // 10 Variable Categories (2.510,43 €) + Marina Personal & Marina Sport separated
@@ -923,7 +934,7 @@
     ];
 
     const BASE_INCOME = 5435.90;
-    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v2";
 
     function getCurrentMonthKey() {
       const now = new Date();
@@ -957,7 +968,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("wm_haushaltsbudget_v2026_12");
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
@@ -994,7 +1005,6 @@
       const existingIds = new Set(state.transactions.map(t => t.id));
 
       for (const line of lines) {
-        // Expected CSV format: id;date;kind;categoryId;description;user;amount
         const parts = line.split(";").map(p => p.trim());
         if (parts.length < 7) continue;
         const [id, dateStr, kind, catId, desc, user, amtRaw] = parts;
@@ -1016,7 +1026,6 @@
       }
 
       saveState();
-      // Clean URL query param cleanly
       const cleanUrl = window.location.origin + window.location.pathname;
       window.history.replaceState({}, document.title, cleanUrl);
       if (added > 0) {
@@ -1203,10 +1212,10 @@
       const maxFlow = Math.max(totalIncome, totalExpenses, 1);
 
       const flowBars = [
-        { label: "Einnahmen (Basis + Extra)", val: totalIncome, color: "#3F7D58" },
-        { label: "Fixkosten (26 Posten)", val: fixedTotal, color: "#1A1B1E" },
-        { label: "Variable Töpfe", val: varSpent, color: "#B89F72" },
-        { label: "Sonder & Einmal", val: specialSpent, color: "#C98A2E" }
+        { label: "Einnahmen (Basis + Extra)", val: totalIncome, color: "#2E6F48" },
+        { label: "Fixkosten (26 Posten)", val: fixedTotal, color: "#181A19" },
+        { label: "Variable Töpfe", val: varSpent, color: "#4E8263" },
+        { label: "Sonder & Einmal", val: specialSpent, color: "#C5862B" }
       ];
 
       const flowHtml = flowBars.map(b => {
@@ -1241,7 +1250,7 @@
               <span class="tabular">${formatEur(c.spent)} <span class="muted">/ ${formatEur(c.budget)}</span></span>
             </div>
             <div class="bar-track">
-              <div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${over ? "#B8423A" : "#1A1B1E"}"></div>
+              <div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${over ? "#B54139" : "#2E6F48"}"></div>
             </div>
           </div>
         `;
