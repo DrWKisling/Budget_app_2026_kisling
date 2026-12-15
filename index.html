@@ -1124,7 +1124,7 @@
 
     const QUICK_PRESETS = [
       { label: "🛒 BILLA", catId: "groceries", desc: "BILLA", user: "Gemeinsam" },
-      { label: "☕ Café", catId: "work_lunch", desc: "Café", user: "Wilfried" },
+      { label: "☕ Work Lunch & Café", catId: "work_lunch", desc: "Work Lunch & Café", user: "Wilfried" },
       { label: "🍽️ Dining", catId: "dining_out", desc: "Restaurant", user: "Gemeinsam" },
       { label: "🧸 Misha", catId: "misha", desc: "", user: "Misha" },
       { label: "🛵 Tanken", catId: "transport", desc: "Tanken", user: "Wilfried" }
@@ -1177,7 +1177,7 @@
     ];
 
     const BASE_INCOME = 5435.90;
-    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v9";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v10";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Typ;Kategorie;Beschreibung;Person;Betrag (€)";
 
     function getCurrentMonthKey() {
@@ -1234,6 +1234,7 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v9") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v8") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v7") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v6") ||
@@ -1249,7 +1250,7 @@
             : [];
           return {
             selectedMonth: parsed.selectedMonth || getCurrentMonthKey(),
-            activeTab: "heute", // Immer auf Startseite "Heute" öffnen
+            activeTab: "heute",
             transactions: cleanTxs
           };
         }
