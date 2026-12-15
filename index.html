@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Haushaltsbudget" />
-  <title>Haushaltsbudget — W</title>
+  <meta name="apple-mobile-web-app-title" content="Budget Kisling" />
+  <title>Budget Kisling</title>
   <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
   <style>
     :root {
@@ -515,7 +515,32 @@
       color: var(--danger);
     }
 
-    /* Interactive Charts & Graphics Tab */
+    /* Intuitive Graphics Tab */
+    .kpi-banner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .kpi-tile {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+    }
+
+    .kpi-tile-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .kpi-tile-val {
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+    }
+
     .donut-layout {
       display: flex;
       align-items: center;
@@ -526,8 +551,8 @@
 
     .donut-wrap {
       position: relative;
-      width: 158px;
-      height: 158px;
+      width: 164px;
+      height: 164px;
       flex-shrink: 0;
       margin: 0 auto;
     }
@@ -541,7 +566,7 @@
       justify-content: center;
       pointer-events: none;
       text-align: center;
-      padding: 0 18px;
+      padding: 0 22px;
     }
 
     .donut-center-lbl {
@@ -549,10 +574,8 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 105px;
+      line-height: 1.2;
+      max-width: 108px;
     }
 
     .donut-center-val {
@@ -572,7 +595,7 @@
       min-width: 210px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .legend-row {
@@ -581,7 +604,7 @@
       align-items: center;
       font-size: 12.5px;
       gap: 8px;
-      padding: 5px 8px;
+      padding: 6px 8px;
       border-radius: 8px;
       cursor: pointer;
       transition: background-color 0.15s ease;
@@ -605,21 +628,7 @@
       flex-shrink: 0;
     }
 
-    .stacked-bar {
-      height: 14px;
-      border-radius: 999px;
-      overflow: hidden;
-      background: var(--surface-subtle);
-      display: flex;
-      margin: 12px 0 10px 0;
-    }
-
-    .stacked-seg {
-      height: 100%;
-      transition: width 0.25s ease;
-    }
-
-    /* Person 2x2 Grid (Wilfried, Marina, Misha, Gemeinsam) */
+    /* Person 2x2 Grid with Progress Bar */
     .person-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -632,31 +641,58 @@
       border-radius: var(--radius-sm);
       padding: 11px 12px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Category Bars in Grafik Tab */
-    .cat-bar-list {
-      display: flex;
       flex-direction: column;
-      gap: 11px;
-      margin-top: 12px;
+      gap: 6px;
     }
 
-    .cat-stat-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .cat-stat-head {
+    .person-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 12.5px;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .person-bar {
+      height: 4px;
+      background: rgba(24, 26, 25, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .person-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Top Drivers Ranking */
+    .rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .rank-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .rank-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     /* Filter Chips & View Mode Switcher in Fix Tab */
@@ -1050,7 +1086,7 @@
       </div>
       <div class="brand-title-wrap">
         <span class="brand-title">Haushaltsbudget</span>
-        <span class="brand-sub">Wien · 10+1 Töpfe</span>
+        <span class="brand-sub">Budget Kisling</span>
       </div>
     </div>
 
@@ -1219,7 +1255,6 @@
       chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"]
     };
 
-    // Visual styling for Fixed Cost Categories (Was ist was)
     const FIX_AREAS = {
       "Wohnen & Energie": { emoji: "🏠", short: "Wohnen & Energie", bg: "#DCE6DF", text: "#274E37" },
       "Schule & Betreuung": { emoji: "🎒", short: "Schule & Misha", bg: "#F6ECD9", text: "#8A5A14" },
@@ -1229,7 +1264,6 @@
       "Fahrzeuge & Mobilität": { emoji: "🚗", short: "Fahrzeuge", bg: "#EFECE9", text: "#57493E" }
     };
 
-    // 26 Fixed Costs clearly classified by "Was ist was" + regular monthly booking day
     const FIXED_COSTS = [
       { day: 1, area: "Wohnen & Energie", name: "Miete (Bank99)", amount: 1155.00 },
       { day: 5, area: "Wohnen & Energie", name: "Wien Energie", amount: 303.00 },
@@ -1260,7 +1294,7 @@
     ];
 
     const BASE_INCOME = 5435.90;
-    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v5";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v6";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Typ;Kategorie;Beschreibung;Person;Betrag (€)";
 
     function getCurrentMonthKey() {
@@ -1307,6 +1341,7 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v5") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v4") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v3") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v2") ||
@@ -1334,7 +1369,7 @@
     let state = loadState();
     let modalKind = "variable";
     let selectedDonutId = null;
-    let fixViewMode = "grouped"; // "grouped" (nach Kategorie, innen chronologisch) oder "chronological" (alle chronologisch 1.–22.)
+    let fixViewMode = "grouped";
     let fixAreaFilter = "Alle";
     let showAllTx = false;
 
@@ -1587,7 +1622,7 @@
         <section class="card">
           <div class="hero-top">
             <div>
-              <div class="hero-kicker">Noch frei in den 10 Töpfen</div>
+              <div class="hero-kicker">Noch frei im Monatsbudget</div>
               <div class="hero-big tabular" style="color:${varLeft < 0 ? "var(--danger)" : "var(--text)"}">
                 ${formatEur(varLeft)}
               </div>
@@ -1619,7 +1654,7 @@
         <div class="quick-strip" aria-label="Schnellbuchung">${quickStripHtml}</div>
 
         <div class="section-head">
-          <span class="section-title">10 Töpfe (Restbudget)</span>
+          <span class="section-title">Bereiche &amp; Restbudget</span>
           <span class="section-meta tabular">Gesamt ${formatEur(totalVarBudget)}</span>
         </div>
         <div class="pot-grid">${potsHtml}</div>
@@ -1634,6 +1669,7 @@
 
     function renderGrafikTab() {
       const txs = getMonthTransactions(state.selectedMonth);
+      const totalVarBudget = CATEGORIES.reduce((s, c) => s + c.budget, 0);
       const fixedTotal = FIXED_COSTS.reduce((s, f) => s + f.amount, 0);
       const varSpent = txs.filter(t => t.kind === "variable").reduce((s, t) => s + t.amount, 0);
       const specialSpent = txs.filter(t => t.kind === "special").reduce((s, t) => s + t.amount, 0);
@@ -1642,142 +1678,178 @@
       const totalExpenses = fixedTotal + varSpent + specialSpent;
       const freeBuffer = Math.max(0, totalIncome - totalExpenses);
 
-      const denom = Math.max(totalIncome, totalExpenses, 1);
-      const pFixed = (fixedTotal / denom) * 100;
-      const pVar = (varSpent / denom) * 100;
-      const pSpec = (specialSpent / denom) * 100;
-      const pBuf = (freeBuffer / denom) * 100;
-
-      // Interactive Donut Slices
-      const slices = CATEGORIES.map(cat => {
-        const val = txs.filter(t => t.kind === "variable" && t.categoryId === cat.id).reduce((s, t) => s + t.amount, 0);
-        return { id: cat.id, label: cat.short, emoji: cat.emoji, color: cat.color, value: val };
-      }).filter(s => s.value > 0).sort((a, b) => b.value - a.value);
-
-      if (specialSpent > 0) {
-        slices.push({ id: "special", label: "Sonder", emoji: "✦", color: "#B54139", value: specialSpent });
-      }
-
-      if (selectedDonutId && !slices.some(s => s.id === selectedDonutId)) {
-        selectedDonutId = null;
-      }
-
-      const activeTotal = slices.reduce((s, x) => s + x.value, 0);
-      const focusedSlice = selectedDonutId ? slices.find(s => s.id === selectedDonutId) : null;
-
-      const radius = 58;
-      const circumference = 2 * Math.PI * radius;
-      let offset = 0;
-
-      const donutSegmentsSvg = activeTotal > 0
-        ? slices.map(s => {
-            const dash = (s.value / activeTotal) * circumference;
-            const isDimmed = focusedSlice && focusedSlice.id !== s.id;
-            const seg = `<circle data-donut-id="${s.id}" cx="79" cy="79" r="${radius}" fill="none" stroke="${s.color}" stroke-width="${focusedSlice && focusedSlice.id === s.id ? 23 : 19}" opacity="${isDimmed ? 0.3 : 1}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" style="cursor:pointer; transition: opacity 0.15s ease;" />`;
-            offset += dash;
-            return seg;
-          }).join("")
-        : `<circle cx="79" cy="79" r="${radius}" fill="none" stroke="#E2E6E0" stroke-width="19" />`;
-
-      const centerLbl = focusedSlice ? `${focusedSlice.emoji} ${focusedSlice.label}` : "Variable + Sonder";
-      const centerVal = focusedSlice ? formatEur(focusedSlice.value) : formatEur(activeTotal);
-      const centerPct = focusedSlice && activeTotal > 0 ? `${Math.round((focusedSlice.value / activeTotal) * 100)}% Anteil` : "";
-
-      const legendHtml = activeTotal > 0
-        ? slices.map(s => {
-            const share = Math.round((s.value / activeTotal) * 100);
-            const activeCls = focusedSlice && focusedSlice.id === s.id ? "active" : "";
-            return `
-              <div class="legend-row ${activeCls}" data-donut-id="${s.id}">
-                <div class="legend-left">
-                  <span class="legend-dot" style="background:${s.color}"></span>
-                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.emoji} ${s.label}</span>
-                </div>
-                <span class="tabular"><strong>${share}%</strong> <span class="muted">(${formatEur(s.value)})</span></span>
-              </div>
-            `;
-          }).join("")
-        : `<div class="muted">Noch keine Ausgaben im Monat erfasst.</div>`;
-
-      // Ausgaben nach Personen (Wilfried, Marina, Misha, Gemeinsam)
-      const peopleMeta = [
-        { name: "Wilfried", emoji: "🧥" },
-        { name: "Marina", emoji: "🐼" },
-        { name: "Misha", emoji: "🧸" },
-        { name: "Gemeinsam", emoji: "🏡" }
-      ];
-      const byPerson = peopleMeta.map(p => {
-        const sum = txs.filter(t => t.kind !== "income" && t.user === p.name).reduce((s, t) => s + t.amount, 0);
-        return { ...p, sum };
-      });
-
-      // Ausgaben nach Kategorien (Soll vs. Ist je Topf)
-      const catBarsHtml = CATEGORIES.map(cat => {
-        const spent = txs.filter(t => t.kind === "variable" && t.categoryId === cat.id).reduce((s, t) => s + t.amount, 0);
-        const pct = cat.budget > 0 ? Math.min(100, (spent / cat.budget) * 100) : 0;
-        const cClass = spent > cat.budget ? "over" : pct > 85 ? "warn" : "";
-        return `
-          <div class="cat-stat-row">
-            <div class="cat-stat-head">
-              <span>${cat.emoji} <strong>${cat.short}</strong></span>
-              <span class="tabular">${formatEur(spent)} <span class="muted">/ ${formatEurShort(cat.budget)}</span></span>
-            </div>
-            <div class="cat-bar" style="margin-top:0;">
-              <div class="cat-bar-fill ${cClass}" style="width:${pct.toFixed(1)}%"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
-
-      // Cumulative Spending Curve
+      // Daily Pace & Remaining Allowance per Day
+      const now = new Date();
       const [yr, mo] = state.selectedMonth.split("-").map(Number);
       const daysInMonth = new Date(yr, mo, 0).getDate();
+      const isCurrentMonth = now.getFullYear() === yr && (now.getMonth() + 1) === mo;
+      const todayDay = isCurrentMonth ? now.getDate() : daysInMonth;
+      const remainingDays = Math.max(1, daysInMonth - todayDay + 1);
+      const varLeft = Math.max(0, totalVarBudget - varSpent);
+      const dailyAllowance = varLeft / remainingDays;
+      const avgDailySpent = todayDay > 0 ? (varSpent + specialSpent) / todayDay : 0;
+
+      // Daily Bar Chart (Day 1 to Day N)
       const dailyTotals = Array(daysInMonth).fill(0);
       txs.filter(t => t.kind !== "income").forEach(t => {
         const d = parseInt((t.date || "").slice(8, 10), 10);
         if (d >= 1 && d <= daysInMonth) dailyTotals[d - 1] += t.amount;
       });
+      const idealDaily = totalVarBudget / daysInMonth;
+      const maxBarVal = Math.max(...dailyTotals, idealDaily * 1.4, 50);
 
-      const cumPoints = [];
-      let running = 0;
-      for (let i = 0; i < daysInMonth; i++) {
-        running += dailyTotals[i];
-        cumPoints.push(running);
+      const svgW = 320;
+      const svgH = 114;
+      const pL = 4;
+      const pR = 4;
+      const pT = 14;
+      const pB = 18;
+      const plotW = svgW - pL - pR;
+      const plotH = svgH - pT - pB;
+      const barSlot = plotW / daysInMonth;
+      const barW = Math.max(3, barSlot * 0.66);
+
+      const barsSvg = dailyTotals.map((val, i) => {
+        const x = pL + i * barSlot + (barSlot - barW) / 2;
+        const barH = val > 0 ? Math.max(3, (val / maxBarVal) * plotH) : 2;
+        const y = pT + plotH - barH;
+        const isToday = isCurrentMonth && (i + 1) === todayDay;
+        const fill = val === 0
+          ? (isToday ? "#2E6F48" : "#E2E6E0")
+          : val > idealDaily * 1.8
+          ? "#C5862B"
+          : "#2E6F48";
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" />`;
+      }).join("");
+
+      const idealLineY = pT + plotH - (idealDaily / maxBarVal) * plotH;
+
+      // Interactive Total Month Donut (Always meaningful even at 0 € variable spend)
+      const donutSlices = [
+        { id: "fixed", label: "Fixkosten", emoji: "🏠", color: "#181A19", value: fixedTotal },
+        { id: "variable", label: "Variabel", emoji: "🛒", color: "#2E6F48", value: varSpent },
+        { id: "special", label: "Sonder", emoji: "✦", color: "#C5862B", value: specialSpent },
+        { id: "buffer", label: "Freier Puffer", emoji: "🌿", color: "#9CC3AC", value: freeBuffer }
+      ].filter(s => s.value > 0);
+
+      if (selectedDonutId && !donutSlices.some(s => s.id === selectedDonutId)) {
+        selectedDonutId = null;
       }
-      const maxCurve = Math.max(running, 2510.43, 100);
-      const w = 320;
-      const h = 122;
-      const padL = 8;
-      const padR = 8;
-      const padT = 14;
-      const padB = 18;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
 
-      const coords = cumPoints.map((val, idx) => {
-        const x = padL + (idx / Math.max(daysInMonth - 1, 1)) * plotW;
-        const y = padT + plotH - (val / maxCurve) * plotH;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      const donutTotal = donutSlices.reduce((s, x) => s + x.value, 0);
+      const focusedSlice = selectedDonutId ? donutSlices.find(s => s.id === selectedDonutId) : null;
+      const r = 60;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      const donutSvg = donutSlices.map(s => {
+        const dash = (s.value / donutTotal) * circ;
+        const isFocused = focusedSlice && focusedSlice.id === s.id;
+        const isDimmed = focusedSlice && focusedSlice.id !== s.id;
+        const el = `<circle data-donut-id="${s.id}" cx="82" cy="82" r="${r}" fill="none" stroke="${s.color}" stroke-width="${isFocused ? 23 : 19}" opacity="${isDimmed ? 0.3 : 1}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" style="cursor:pointer; transition: opacity 0.15s ease;" />`;
+        offset += dash;
+        return el;
+      }).join("");
+
+      const centerLbl = focusedSlice ? focusedSlice.label : "Monatsrahmen";
+      const centerVal = focusedSlice ? formatEur(focusedSlice.value) : formatEur(totalIncome);
+      const centerPct = focusedSlice ? `${Math.round((focusedSlice.value / donutTotal) * 100)}% Anteil` : "100% Einnahmen";
+
+      const donutLegendHtml = donutSlices.map(s => {
+        const share = Math.round((s.value / donutTotal) * 100);
+        const activeCls = focusedSlice && focusedSlice.id === s.id ? "active" : "";
+        return `
+          <div class="legend-row ${activeCls}" data-donut-id="${s.id}">
+            <div class="legend-left">
+              <span class="legend-dot" style="background:${s.color}"></span>
+              <span>${s.emoji} ${s.label}</span>
+            </div>
+            <span class="tabular"><strong>${share}%</strong> <span class="muted">(${formatEur(s.value)})</span></span>
+          </div>
+        `;
+      }).join("");
+
+      // People Distribution (Wilfried, Marina, Misha, Gemeinsam)
+      const peopleMeta = [
+        { name: "Wilfried", emoji: "🧥", color: "#181A19" },
+        { name: "Marina", emoji: "🐼", color: "#52606D" },
+        { name: "Misha", emoji: "🧸", color: "#C5862B" },
+        { name: "Gemeinsam", emoji: "🏡", color: "#2E6F48" }
+      ];
+      const totalPersonSpend = Math.max(
+        txs.filter(t => t.kind !== "income").reduce((s, t) => s + t.amount, 0),
+        1
+      );
+      const byPerson = peopleMeta.map(p => {
+        const sum = txs.filter(t => t.kind !== "income" && t.user === p.name).reduce((s, t) => s + t.amount, 0);
+        const pct = txs.some(t => t.kind !== "income") ? Math.round((sum / totalPersonSpend) * 100) : 0;
+        return { ...p, sum, pct };
       });
-      const budgetY = padT + plotH - (2510.43 / maxCurve) * plotH;
-      const startY = padT + plotH;
-      const areaPoints = `${padL},${startY.toFixed(1)} ${coords.join(" ")} ${(padL + plotW).toFixed(1)},${startY.toFixed(1)}`;
+
+      // Top 5 Biggest Single Expenses (replaces redundant 10-pot list)
+      const topExpenses = [...txs]
+        .filter(t => t.kind !== "income")
+        .sort((a, b) => b.amount - a.amount)
+        .slice(0, 5);
+
+      const topExpensesHtml = topExpenses.length
+        ? topExpenses.map((tx, idx) => {
+            const catName = getCategoryDisplay(tx);
+            const title = tx.description ? tx.description : catName;
+            return `
+              <div class="rank-row">
+                <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                  <span class="rank-num tabular">${idx + 1}</span>
+                  <div style="min-width:0;">
+                    <div style="font-weight:550; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${title}</div>
+                    <div class="muted tabular">${tx.date.slice(8, 10)}.${tx.date.slice(5, 7)}. · ${catName} · ${tx.user}</div>
+                  </div>
+                </div>
+                <strong class="tabular" style="flex-shrink:0;">${formatEur(tx.amount)}</strong>
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty-state">Sobald du Buchungen einträgst, erscheinen hier automatisch die größten Ausgabentreiber.</div>`;
 
       return `
         <section class="card">
-          <div class="hero-kicker">Ausgaben-Anteile (Antippen für Detail)</div>
+          <div class="hero-kicker">Tages-Rhythmus &amp; Rest-Tempo</div>
+          <div class="kpi-banner tabular">
+            <div class="kpi-tile">
+              <div class="kpi-tile-lbl">${isCurrentMonth ? `Verfügbar / Tag (${remainingDays} T.)` : "Tages-Schnitt im Monat"}</div>
+              <div class="kpi-tile-val" style="color:var(--sage)">${formatEur(isCurrentMonth ? dailyAllowance : avgDailySpent)}</div>
+            </div>
+            <div class="kpi-tile">
+              <div class="kpi-tile-lbl">Ideales Tageslimit</div>
+              <div class="kpi-tile-val">${formatEur(idealDaily)}</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" style="display:block; overflow:visible;">
+              <line x1="${pL}" y1="${idealLineY.toFixed(1)}" x2="${(pL + plotW).toFixed(1)}" y2="${idealLineY.toFixed(1)}" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="3 3" />
+              ${barsSvg}
+              <text x="${pL}" y="${svgH - 3}" font-size="8.5" fill="#5E6460">1.</text>
+              <text x="${(pL + plotW / 2).toFixed(1)}" y="${svgH - 3}" text-anchor="middle" font-size="8.5" fill="#5E6460">15.</text>
+              <text x="${(pL + plotW).toFixed(1)}" y="${svgH - 3}" text-anchor="end" font-size="8.5" fill="#5E6460">${daysInMonth}.</text>
+            </svg>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="hero-kicker">Monats-Aufteilung (Antippen für Detail)</div>
           <div class="donut-layout">
             <div class="donut-wrap">
-              <svg width="158" height="158" viewBox="0 0 158 158" style="transform: rotate(-90deg);">
-                ${donutSegmentsSvg}
+              <svg width="164" height="164" viewBox="0 0 164 164" style="transform: rotate(-90deg);">
+                ${donutSvg}
               </svg>
               <div class="donut-center">
                 <span class="donut-center-lbl">${centerLbl}</span>
                 <span class="donut-center-val tabular">${centerVal}</span>
-                ${centerPct ? `<span class="donut-center-pct tabular">${centerPct}</span>` : ""}
+                <span class="donut-center-pct tabular">${centerPct}</span>
               </div>
             </div>
-            <div class="legend-list">${legendHtml}</div>
+            <div class="legend-list">${donutLegendHtml}</div>
           </div>
         </section>
 
@@ -1786,61 +1858,22 @@
           <div class="person-grid tabular">
             ${byPerson.map(p => `
               <div class="person-card">
-                <span style="font-size:13px; font-weight:550;">${p.emoji} ${p.name}</span>
-                <strong style="font-size:14px;">${formatEur(p.sum)}</strong>
+                <div class="person-top">
+                  <span style="font-size:13px; font-weight:550;">${p.emoji} ${p.name}</span>
+                  <span class="muted">${p.pct}%</span>
+                </div>
+                <strong style="font-size:15px;">${formatEur(p.sum)}</strong>
+                <div class="person-bar">
+                  <div class="person-bar-fill" style="width:${p.pct}%; background:${p.color};"></div>
+                </div>
               </div>
             `).join("")}
           </div>
         </section>
 
         <section class="card">
-          <div class="hero-kicker">Ausgaben nach Kategorien (Ist vs. Limit)</div>
-          <div class="cat-bar-list">${catBarsHtml}</div>
-        </section>
-
-        <section class="card">
-          <div class="hero-kicker">Ausgaben-Tempo im Monat</div>
-          <div class="hero-sub">Grün = kumulierte Ausgaben · Grau gestrichelt = ideales Tempo auf 2.510 €</div>
-          <div style="margin-top:10px;">
-            <svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block; overflow:visible;">
-              <line x1="${padL}" y1="${budgetY.toFixed(1)}" x2="${(padL + plotW).toFixed(1)}" y2="${budgetY.toFixed(1)}" stroke="#C5862B" stroke-width="1.1" stroke-dasharray="4 3" />
-              <text x="${(padL + plotW).toFixed(1)}" y="${(budgetY - 4).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#C5862B">Monatslimit 2.510 €</text>
-              <line x1="${padL}" y1="${startY.toFixed(1)}" x2="${(padL + plotW).toFixed(1)}" y2="${budgetY.toFixed(1)}" stroke="#9AA5B1" stroke-width="1.1" stroke-dasharray="3 3" />
-              <polygon points="${areaPoints}" fill="rgba(46, 111, 72, 0.12)" />
-              <polyline points="${coords.join(" ")}" fill="none" stroke="#2E6F48" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-              <text x="${padL}" y="${h - 3}" font-size="8.5" fill="#5E6460">1.</text>
-              <text x="${(padL + plotW / 2).toFixed(1)}" y="${h - 3}" text-anchor="middle" font-size="8.5" fill="#5E6460">15.</text>
-              <text x="${(padL + plotW).toFixed(1)}" y="${h - 3}" text-anchor="end" font-size="8.5" fill="#5E6460">${daysInMonth}.</text>
-            </svg>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="hero-kicker">Einnahmen-Verwendung (${formatEur(totalIncome)})</div>
-          <div class="stacked-bar">
-            <div class="stacked-seg" style="width:${pFixed.toFixed(1)}%; background:#181A19;"></div>
-            <div class="stacked-seg" style="width:${pVar.toFixed(1)}%; background:#2E6F48;"></div>
-            <div class="stacked-seg" style="width:${pSpec.toFixed(1)}%; background:#C5862B;"></div>
-            <div class="stacked-seg" style="width:${pBuf.toFixed(1)}%; background:#DCE6DF;"></div>
-          </div>
-          <div class="legend-list" style="margin-top:8px;">
-            <div class="legend-row" style="cursor:default;">
-              <div class="legend-left"><span class="legend-dot" style="background:#181A19"></span><span>Fixkosten (26)</span></div>
-              <strong class="tabular">${Math.round((fixedTotal / denom) * 100)}% · ${formatEur(fixedTotal)}</strong>
-            </div>
-            <div class="legend-row" style="cursor:default;">
-              <div class="legend-left"><span class="legend-dot" style="background:#2E6F48"></span><span>Variable Ausgaben</span></div>
-              <strong class="tabular">${Math.round((varSpent / denom) * 100)}% · ${formatEur(varSpent)}</strong>
-            </div>
-            <div class="legend-row" style="cursor:default;">
-              <div class="legend-left"><span class="legend-dot" style="background:#C5862B"></span><span>Sonder &amp; Einmal</span></div>
-              <strong class="tabular">${Math.round((specialSpent / denom) * 100)}% · ${formatEur(specialSpent)}</strong>
-            </div>
-            <div class="legend-row" style="cursor:default;">
-              <div class="legend-left"><span class="legend-dot" style="background:#DCE6DF"></span><span>Freier Puffer</span></div>
-              <strong class="tabular" style="color:var(--sage)">${Math.round((freeBuffer / denom) * 100)}% · ${formatEur(freeBuffer)}</strong>
-            </div>
-          </div>
+          <div class="hero-kicker">Größte Einzelausgaben im Monat</div>
+          <div style="margin-top:6px;">${topExpensesHtml}</div>
         </section>
       `;
     }
@@ -1883,7 +1916,6 @@
 
       let listContentHtml = "";
       if (fixViewMode === "grouped" && fixAreaFilter === "Alle") {
-        // Grouped by Category ("Was ist was"), and within each category strictly chronological by day!
         listContentHtml = areaKeys.map(area => {
           const items = FIXED_COSTS
             .filter(f => f.area === area)
@@ -1901,7 +1933,6 @@
           `;
         }).join("");
       } else {
-        // Chronological list (either all 26 items sorted 1. -> 22. or selected category sorted 1. -> 22.)
         const headingTitle = fixAreaFilter === "Alle" ? "Chronologisch (1. bis 22. des Monats)" : fixAreaFilter;
         listContentHtml = `
           <div class="section-head">
@@ -2103,7 +2134,7 @@
       wsFix["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 36 }, { wch: 16 }];
       XLSX.utils.book_append_sheet(wb, wsFix, "Fixbuchungen");
 
-      XLSX.writeFile(wb, `Haushaltsbudget_${state.selectedMonth}.xlsx`);
+      XLSX.writeFile(wb, `Budget_Kisling_${state.selectedMonth}.xlsx`);
       showToast("Excel-Datei (.xlsx) mit Überschriften erstellt");
     }
 
