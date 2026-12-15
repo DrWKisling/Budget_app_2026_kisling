@@ -12,18 +12,17 @@
     :root {
       --bg: #F6F7F5;
       --surface: #FFFFFF;
-      --surface-subtle: #EDF0EC;
-      --border: #E2E6E0;
+      --surface-subtle: #EFF2EE;
+      --border: #E5E9E3;
       --text: #181A19;
-      --text-muted: #5E6460;
-      --accent: #181A19;
+      --text-muted: #686E6A;
       --sage-bg: #DCE6DF;
       --sage-text: #274E37;
       --sage: #2E6F48;
       --amber: #C5862B;
       --danger: #B54139;
-      --shadow: 0 2px 10px rgba(24, 26, 25, 0.04);
-      --radius: 16px;
+      --shadow: 0 1px 4px rgba(24, 26, 25, 0.03);
+      --radius: 18px;
       --radius-sm: 12px;
     }
 
@@ -34,7 +33,7 @@
 
     body {
       margin: 0;
-      padding: 0 0 100px 0;
+      padding: 0 0 104px 0;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
@@ -46,14 +45,14 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Top Header */
+    /* Minimal Top Header */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
       background: rgba(246, 247, 245, 0.92);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       padding: env(safe-area-inset-top, 12px) 16px 12px 16px;
       display: flex;
@@ -70,15 +69,14 @@
     }
 
     .w-logo {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 9px;
       background: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(24, 26, 25, 0.14);
     }
 
     .brand-title-wrap {
@@ -88,7 +86,7 @@
     }
 
     .brand-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
       letter-spacing: -0.015em;
       white-space: nowrap;
@@ -113,8 +111,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 3px;
-      box-shadow: var(--shadow);
+      padding: 2px;
     }
 
     .month-btn {
@@ -136,10 +133,10 @@
     }
 
     .month-label {
-      padding: 0 8px;
+      padding: 0 7px;
       font-size: 12.5px;
       font-weight: 600;
-      min-width: 78px;
+      min-width: 76px;
       text-align: center;
     }
 
@@ -155,35 +152,33 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      box-shadow: var(--shadow);
     }
 
     .sync-btn:active {
-      transform: scale(0.98);
       background: var(--surface-subtle);
     }
 
     .sync-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: var(--sage);
     }
 
     /* Main Container */
     .container {
-      max-width: 760px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 18px 16px;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 18px;
       box-shadow: var(--shadow);
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
     .hero-top {
@@ -191,7 +186,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .hero-kicker {
@@ -206,19 +201,18 @@
       font-size: 32px;
       font-weight: 650;
       letter-spacing: -0.025em;
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .hero-sub {
       font-size: 12.5px;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .pace-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
       padding: 4px 10px;
       border-radius: 999px;
       font-size: 11.5px;
@@ -239,11 +233,11 @@
     }
 
     .progress-track {
-      height: 7px;
+      height: 6px;
       background: var(--surface-subtle);
       border-radius: 999px;
       overflow: hidden;
-      margin: 12px 0 14px 0;
+      margin: 14px 0 16px 0;
     }
 
     .progress-fill {
@@ -265,7 +259,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      padding-top: 12px;
+      padding-top: 14px;
       border-top: 1px solid var(--border);
     }
 
@@ -282,7 +276,7 @@
     .metric-val {
       font-size: 14px;
       font-weight: 600;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     /* Quick Book Strip */
@@ -290,7 +284,7 @@
       display: flex;
       gap: 7px;
       overflow-x: auto;
-      padding: 2px 0 12px 0;
+      padding: 2px 0 14px 0;
       scrollbar-width: none;
     }
 
@@ -304,14 +298,13 @@
       background: var(--surface);
       color: var(--text);
       border-radius: 999px;
-      padding: 7px 12px;
+      padding: 7px 13px;
       font-size: 12.5px;
       font-weight: 550;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      box-shadow: var(--shadow);
     }
 
     .quick-pill:active {
@@ -324,13 +317,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin: 16px 0 10px 2px;
+      margin: 18px 0 10px 2px;
     }
 
     .section-title {
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 600;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.05em;
       color: var(--text-muted);
       text-transform: uppercase;
     }
@@ -340,11 +333,11 @@
       color: var(--text-muted);
     }
 
-    /* 2-Column Compact Pot Grid for Instant Overview */
+    /* 2-Column Calm Pot Grid */
     .pot-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 9px;
+      gap: 10px;
     }
 
     @media (max-width: 350px) {
@@ -357,17 +350,15 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 12px;
-      box-shadow: var(--shadow);
+      padding: 13px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: border-color 0.15s ease, transform 0.1s ease;
+      transition: border-color 0.15s ease;
     }
 
     .pot-card:active {
-      transform: scale(0.985);
       border-color: var(--sage);
     }
 
@@ -380,14 +371,13 @@
     }
 
     .pot-emoji {
-      font-size: 18px;
+      font-size: 17px;
       line-height: 1;
     }
 
     .pot-add-hint {
       font-size: 14px;
       color: var(--text-muted);
-      font-weight: 500;
     }
 
     .pot-name {
@@ -422,14 +412,14 @@
       background: var(--surface-subtle);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 8px;
+      margin-top: 9px;
     }
 
     .cat-bar-fill {
       height: 100%;
       border-radius: 999px;
       background: var(--sage);
-      transition: width 0.2s ease;
+      transition: width 0.25s ease;
     }
 
     .cat-bar-fill.warn {
@@ -515,46 +505,19 @@
       color: var(--danger);
     }
 
-    /* Intuitive Graphics Tab */
-    .kpi-banner {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    .kpi-tile {
-      background: var(--surface-subtle);
-      border-radius: var(--radius-sm);
-      padding: 11px 12px;
-    }
-
-    .kpi-tile-lbl {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .kpi-tile-val {
-      font-size: 18px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      margin-top: 2px;
-    }
-
-    .donut-layout {
+    /* Minimalist Visual Graphics Tab */
+    .donut-hero {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 18px;
-      flex-wrap: wrap;
-      margin-top: 12px;
+      padding: 6px 0 4px 0;
     }
 
     .donut-wrap {
       position: relative;
-      width: 164px;
-      height: 164px;
-      flex-shrink: 0;
-      margin: 0 auto;
+      width: 184px;
+      height: 184px;
+      cursor: pointer;
     }
 
     .donut-center {
@@ -566,133 +529,110 @@
       justify-content: center;
       pointer-events: none;
       text-align: center;
-      padding: 0 22px;
+      padding: 0 24px;
     }
 
     .donut-center-lbl {
-      font-size: 10px;
+      font-size: 10.5px;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--text-muted);
-      line-height: 1.2;
-      max-width: 108px;
-    }
-
-    .donut-center-val {
-      font-size: 15px;
-      font-weight: 650;
-      margin-top: 2px;
-    }
-
-    .donut-center-pct {
-      font-size: 11px;
-      color: var(--sage);
       font-weight: 600;
     }
 
-    .legend-list {
-      flex: 1;
-      min-width: 210px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+    .donut-center-val {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
     }
 
-    .legend-row {
+    .donut-center-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .donut-pills {
       display: flex;
-      justify-content: space-between;
+      gap: 14px;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .donut-pill-item {
+      display: inline-flex;
       align-items: center;
-      font-size: 12.5px;
-      gap: 8px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
+      gap: 6px;
     }
 
-    .legend-row:hover, .legend-row.active {
-      background: var(--surface-subtle);
-    }
-
-    .legend-left {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-    }
-
-    .legend-dot {
+    .dot-sq {
       width: 9px;
       height: 9px;
       border-radius: 3px;
-      flex-shrink: 0;
+      display: inline-block;
     }
 
-    /* Person 2x2 Grid with Progress Bar */
-    .person-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-top: 10px;
+    /* Horizontal Loading Progress Bars (People & Categories) */
+    .bar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-top: 14px;
     }
 
-    .person-card {
-      background: var(--surface-subtle);
-      border-radius: var(--radius-sm);
-      padding: 11px 12px;
+    .bar-item {
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
-    .person-top {
+    .bar-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 6px;
+      align-items: baseline;
+      gap: 8px;
     }
 
-    .person-bar {
-      height: 4px;
-      background: rgba(24, 26, 25, 0.08);
+    .bar-name {
+      font-size: 13.5px;
+      font-weight: 550;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .bar-stat {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .bar-stat strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .bar-track-lg {
+      height: 10px;
+      background: var(--surface-subtle);
       border-radius: 999px;
       overflow: hidden;
     }
 
-    .person-bar-fill {
+    .bar-fill-lg {
       height: 100%;
       border-radius: 999px;
-      transition: width 0.25s ease;
+      background: var(--sage);
+      transition: width 0.3s ease, background-color 0.2s ease;
     }
 
-    /* Top Drivers Ranking */
-    .rank-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
+    .bar-fill-lg.warn {
+      background: var(--amber);
     }
 
-    .rank-row:last-child {
-      border-bottom: none;
-      padding-bottom: 2px;
-    }
-
-    .rank-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 650;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+    .bar-fill-lg.over {
+      background: var(--danger);
     }
 
     /* Filter Chips & View Mode Switcher in Fix Tab */
@@ -750,7 +690,7 @@
     .view-switch-btn.active {
       background: var(--surface);
       color: var(--text);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     }
 
     /* Forms & Buttons */
@@ -866,7 +806,7 @@
     .seg-btn.active {
       background: var(--surface);
       color: var(--text);
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     }
 
     /* Floating Add Button */
@@ -874,14 +814,14 @@
       position: fixed;
       right: 18px;
       bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-      width: 54px;
-      height: 54px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: var(--text);
       color: #FFFFFF;
       border: none;
-      box-shadow: 0 8px 24px rgba(24, 26, 25, 0.24);
-      font-size: 26px;
+      box-shadow: 0 8px 22px rgba(24, 26, 25, 0.22);
+      font-size: 25px;
       line-height: 1;
       cursor: pointer;
       z-index: 25;
@@ -898,8 +838,8 @@
       bottom: 0;
       z-index: 20;
       background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-top: 1px solid var(--border);
       padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
       display: grid;
@@ -949,7 +889,7 @@
 
     .modal-sheet {
       width: 100%;
-      max-width: 760px;
+      max-width: 720px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--bg);
@@ -1016,7 +956,6 @@
       font-size: 13px;
     }
 
-    /* Structured Fix Costs Rows & Colored Badges */
     .fix-row {
       display: flex;
       justify-content: space-between;
@@ -1078,7 +1017,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="w-logo" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
           <line x1="3" y1="20" x2="21" y2="20" stroke="#6E7872" stroke-width="1.5" stroke-linecap="round" />
           <path d="M3.5 6.5L7.5 16.5L12 9.5L16.5 16.5L20.5 5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
           <circle cx="20.5" cy="5" r="1.8" fill="#5CB37D" />
@@ -1227,16 +1166,16 @@
 
     // 10 Variable Pots (2.510,43 €)
     const CATEGORIES = [
-      { id: "groceries", name: "Supermarkt & Drogerie", short: "Supermarkt", emoji: "🛒", color: "#2E6F48", budget: 600.00, chips: ["BILLA", "BIPA", "Spar", "dm", "Wocheneinkauf"] },
-      { id: "dining_out", name: "Dining Out & Take Away", short: "Dining Out", emoji: "🍽️", color: "#4D8B66", budget: 362.05, chips: ["Restaurant", "Take Away", "Pizza", "Raymonds"] },
-      { id: "work_lunch", name: "Work Lunch & Café", short: "Lunch & Café", emoji: "☕", color: "#76A88A", budget: 250.00, chips: ["Mittagessen", "Café", "Bäckerei", "Lunch"] },
-      { id: "wilfried_personal", name: "Wilfried Personal", short: "Wilfried", emoji: "🧥", color: "#1F2933", budget: 200.00, chips: ["Kleidung", "Buch", "Ausrüstung", "Pflege"] },
-      { id: "marina_personal", name: "Marina Personal", short: "Marina", emoji: "🐼", color: "#52606D", budget: 200.00, chips: ["Kleidung", "Pflege", "Buch", "Persönlich"] },
-      { id: "marina_sport", name: "Marina Sport", short: "Marina Sport", emoji: "🎾", color: "#829AB1", budget: 110.00, chips: ["Tennis", "Training", "Ausrüstung", "Platzmiete"] },
-      { id: "misha", name: "Misha", short: "Misha", emoji: "🧸", color: "#C5862B", budget: 200.00, chips: ["Kleidung", "Buch", "Schach", "Kurs", "Spielzeug"] },
-      { id: "other_household", name: "Haushalt & Alltag", short: "Haushalt", emoji: "🏡", color: "#D9A45B", budget: 396.38, chips: ["Reinigung", "Babysitter", "Wohnung", "Alltag"] },
-      { id: "health_therapy", name: "Gesundheit & Therapie", short: "Gesundheit", emoji: "🌿", color: "#3B7A75", budget: 100.00, chips: ["Apotheke", "Therapie", "Arzt", "Medikamente"] },
-      { id: "transport", name: "Mobilität & Tanken", short: "Mobilität", emoji: "🛵", color: "#7B8794", budget: 90.00, chips: ["Tanken", "ÖPNV", "Parken", "Service"] }
+      { id: "groceries", name: "Supermarkt & Drogerie", short: "Supermarkt", emoji: "🛒", budget: 600.00, chips: ["BILLA", "BIPA", "Spar", "dm", "Wocheneinkauf"] },
+      { id: "dining_out", name: "Dining Out & Take Away", short: "Dining Out", emoji: "🍽️", budget: 362.05, chips: ["Restaurant", "Take Away", "Pizza", "Raymonds"] },
+      { id: "work_lunch", name: "Work Lunch & Café", short: "Lunch & Café", emoji: "☕", budget: 250.00, chips: ["Mittagessen", "Café", "Bäckerei", "Lunch"] },
+      { id: "wilfried_personal", name: "Wilfried Personal", short: "Wilfried", emoji: "🧥", budget: 200.00, chips: ["Kleidung", "Buch", "Ausrüstung", "Pflege"] },
+      { id: "marina_personal", name: "Marina Personal", short: "Marina", emoji: "🐼", budget: 200.00, chips: ["Kleidung", "Pflege", "Buch", "Persönlich"] },
+      { id: "marina_sport", name: "Marina Sport", short: "Marina Sport", emoji: "🎾", budget: 110.00, chips: ["Tennis", "Training", "Ausrüstung", "Platzmiete"] },
+      { id: "misha", name: "Misha", short: "Misha", emoji: "🧸", budget: 200.00, chips: ["Kleidung", "Buch", "Schach", "Kurs", "Spielzeug"] },
+      { id: "other_household", name: "Haushalt & Alltag", short: "Haushalt", emoji: "🏡", budget: 396.38, chips: ["Reinigung", "Babysitter", "Wohnung", "Alltag"] },
+      { id: "health_therapy", name: "Gesundheit & Therapie", short: "Gesundheit", emoji: "🌿", budget: 100.00, chips: ["Apotheke", "Therapie", "Arzt", "Medikamente"] },
+      { id: "transport", name: "Mobilität & Tanken", short: "Mobilität", emoji: "🛵", budget: 90.00, chips: ["Tanken", "ÖPNV", "Parken", "Service"] }
     ];
 
     const QUICK_PRESETS = [
@@ -1294,7 +1233,7 @@
     ];
 
     const BASE_INCOME = 5435.90;
-    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v6";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v7";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Typ;Kategorie;Beschreibung;Person;Betrag (€)";
 
     function getCurrentMonthKey() {
@@ -1341,6 +1280,7 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v6") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v5") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v4") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v3") ||
@@ -1368,7 +1308,7 @@
 
     let state = loadState();
     let modalKind = "variable";
-    let selectedDonutId = null;
+    let donutMode = "variable"; // "variable" (2.510 € Töpfe) oder "total" (5.436 € Gesamtrahmen)
     let fixViewMode = "grouped";
     let fixAreaFilter = "Alle";
     let showAllTx = false;
@@ -1675,211 +1615,142 @@
       const specialSpent = txs.filter(t => t.kind === "special").reduce((s, t) => s + t.amount, 0);
       const extraIncome = txs.filter(t => t.kind === "income").reduce((s, t) => s + t.amount, 0);
       const totalIncome = BASE_INCOME + extraIncome;
-      const totalExpenses = fixedTotal + varSpent + specialSpent;
-      const freeBuffer = Math.max(0, totalIncome - totalExpenses);
 
-      // Daily Pace & Remaining Allowance per Day
-      const now = new Date();
-      const [yr, mo] = state.selectedMonth.split("-").map(Number);
-      const daysInMonth = new Date(yr, mo, 0).getDate();
-      const isCurrentMonth = now.getFullYear() === yr && (now.getMonth() + 1) === mo;
-      const todayDay = isCurrentMonth ? now.getDate() : daysInMonth;
-      const remainingDays = Math.max(1, daysInMonth - todayDay + 1);
-      const varLeft = Math.max(0, totalVarBudget - varSpent);
-      const dailyAllowance = varLeft / remainingDays;
-      const avgDailySpent = todayDay > 0 ? (varSpent + specialSpent) / todayDay : 0;
+      const varFree = Math.max(0, totalVarBudget - varSpent);
+      const totalFree = Math.max(0, totalIncome - (fixedTotal + varSpent + specialSpent));
 
-      // Daily Bar Chart (Day 1 to Day N)
-      const dailyTotals = Array(daysInMonth).fill(0);
-      txs.filter(t => t.kind !== "income").forEach(t => {
-        const d = parseInt((t.date || "").slice(8, 10), 10);
-        if (d >= 1 && d <= daysInMonth) dailyTotals[d - 1] += t.amount;
-      });
-      const idealDaily = totalVarBudget / daysInMonth;
-      const maxBarVal = Math.max(...dailyTotals, idealDaily * 1.4, 50);
+      // Donut: "Wie viel ist noch über?" (Variable Töpfe vs. Gesamter Monatsrahmen beim Antippen)
+      const r = 70;
+      const circ = 2 * Math.PI * r;
+      let donutSvg = "";
+      let centerLbl = "";
+      let centerVal = "";
+      let centerSub = "";
+      let pillsHtml = "";
 
-      const svgW = 320;
-      const svgH = 114;
-      const pL = 4;
-      const pR = 4;
-      const pT = 14;
-      const pB = 18;
-      const plotW = svgW - pL - pR;
-      const plotH = svgH - pT - pB;
-      const barSlot = plotW / daysInMonth;
-      const barW = Math.max(3, barSlot * 0.66);
+      if (donutMode === "variable") {
+        const freeRatio = totalVarBudget > 0 ? Math.min(1, varFree / totalVarBudget) : 0;
+        const spentRatio = totalVarBudget > 0 ? Math.min(1, varSpent / totalVarBudget) : 0;
+        const freeDash = freeRatio * circ;
+        const spentDash = spentRatio * circ;
+        const spentColor = varSpent > totalVarBudget ? "#B54139" : "#181A19";
 
-      const barsSvg = dailyTotals.map((val, i) => {
-        const x = pL + i * barSlot + (barSlot - barW) / 2;
-        const barH = val > 0 ? Math.max(3, (val / maxBarVal) * plotH) : 2;
-        const y = pT + plotH - barH;
-        const isToday = isCurrentMonth && (i + 1) === todayDay;
-        const fill = val === 0
-          ? (isToday ? "#2E6F48" : "#E2E6E0")
-          : val > idealDaily * 1.8
-          ? "#C5862B"
-          : "#2E6F48";
-        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2" fill="${fill}" />`;
-      }).join("");
+        donutSvg = `
+          <circle cx="92" cy="92" r="${r}" fill="none" stroke="#EFF2EE" stroke-width="18" />
+          <circle cx="92" cy="92" r="${r}" fill="none" stroke="#2E6F48" stroke-width="18" stroke-dasharray="${freeDash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="0" stroke-linecap="round" />
+          ${spentDash > 0 ? `<circle cx="92" cy="92" r="${r}" fill="none" stroke="${spentColor}" stroke-width="18" stroke-dasharray="${spentDash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-freeDash).toFixed(2)}" />` : ""}
+        `;
+        centerLbl = "Noch über";
+        centerVal = formatEur(varFree);
+        centerSub = `${Math.round(freeRatio * 100)}% frei · Tippen für Gesamt`;
+        pillsHtml = `
+          <span class="donut-pill-item"><span class="dot-sq" style="background:#2E6F48"></span>Frei: <strong class="tabular">${formatEur(varFree)}</strong></span>
+          <span class="donut-pill-item"><span class="dot-sq" style="background:${spentColor}"></span>Genutzt: <strong class="tabular">${formatEur(varSpent)}</strong></span>
+        `;
+      } else {
+        const freeRatio = totalIncome > 0 ? Math.min(1, totalFree / totalIncome) : 0;
+        const fixedRatio = totalIncome > 0 ? Math.min(1, fixedTotal / totalIncome) : 0;
+        const varRatio = totalIncome > 0 ? Math.min(1, (varSpent + specialSpent) / totalIncome) : 0;
 
-      const idealLineY = pT + plotH - (idealDaily / maxBarVal) * plotH;
+        const dFree = freeRatio * circ;
+        const dVar = varRatio * circ;
+        const dFix = fixedRatio * circ;
 
-      // Interactive Total Month Donut (Always meaningful even at 0 € variable spend)
-      const donutSlices = [
-        { id: "fixed", label: "Fixkosten", emoji: "🏠", color: "#181A19", value: fixedTotal },
-        { id: "variable", label: "Variabel", emoji: "🛒", color: "#2E6F48", value: varSpent },
-        { id: "special", label: "Sonder", emoji: "✦", color: "#C5862B", value: specialSpent },
-        { id: "buffer", label: "Freier Puffer", emoji: "🌿", color: "#9CC3AC", value: freeBuffer }
-      ].filter(s => s.value > 0);
-
-      if (selectedDonutId && !donutSlices.some(s => s.id === selectedDonutId)) {
-        selectedDonutId = null;
+        donutSvg = `
+          <circle cx="92" cy="92" r="${r}" fill="none" stroke="#EFF2EE" stroke-width="18" />
+          <circle cx="92" cy="92" r="${r}" fill="none" stroke="#2E6F48" stroke-width="18" stroke-dasharray="${dFree.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="0" />
+          <circle cx="92" cy="92" r="${r}" fill="none" stroke="#C5862B" stroke-width="18" stroke-dasharray="${dVar.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-dFree).toFixed(2)}" />
+          <circle cx="92" cy="92" r="${r}" fill="none" stroke="#181A19" stroke-width="18" stroke-dasharray="${dFix.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-(dFree + dVar)).toFixed(2)}" />
+        `;
+        centerLbl = "Gesamt-Rest";
+        centerVal = formatEur(totalFree);
+        centerSub = `von ${formatEurShort(totalIncome)} · Tippen für Töpfe`;
+        pillsHtml = `
+          <span class="donut-pill-item"><span class="dot-sq" style="background:#2E6F48"></span>Frei</span>
+          <span class="donut-pill-item"><span class="dot-sq" style="background:#C5862B"></span>Variabel</span>
+          <span class="donut-pill-item"><span class="dot-sq" style="background:#181A19"></span>Fixkosten</span>
+        `;
       }
 
-      const donutTotal = donutSlices.reduce((s, x) => s + x.value, 0);
-      const focusedSlice = selectedDonutId ? donutSlices.find(s => s.id === selectedDonutId) : null;
-      const r = 60;
-      const circ = 2 * Math.PI * r;
-      let offset = 0;
+      // People Loading Bars (Ist vs. persönliches Maximum)
+      const peopleConfig = [
+        { name: "Wilfried", emoji: "🧥", max: 200.00 },
+        { name: "Marina", emoji: "🐼", max: 310.00 }, // 200 Personal + 110 Sport
+        { name: "Misha", emoji: "🧸", max: 200.00 },
+        { name: "Gemeinsam", emoji: "🏡", max: 1800.43 } // Gemeinsame Haushalts- & Essensbudgets
+      ];
 
-      const donutSvg = donutSlices.map(s => {
-        const dash = (s.value / donutTotal) * circ;
-        const isFocused = focusedSlice && focusedSlice.id === s.id;
-        const isDimmed = focusedSlice && focusedSlice.id !== s.id;
-        const el = `<circle data-donut-id="${s.id}" cx="82" cy="82" r="${r}" fill="none" stroke="${s.color}" stroke-width="${isFocused ? 23 : 19}" opacity="${isDimmed ? 0.3 : 1}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" style="cursor:pointer; transition: opacity 0.15s ease;" />`;
-        offset += dash;
-        return el;
-      }).join("");
-
-      const centerLbl = focusedSlice ? focusedSlice.label : "Monatsrahmen";
-      const centerVal = focusedSlice ? formatEur(focusedSlice.value) : formatEur(totalIncome);
-      const centerPct = focusedSlice ? `${Math.round((focusedSlice.value / donutTotal) * 100)}% Anteil` : "100% Einnahmen";
-
-      const donutLegendHtml = donutSlices.map(s => {
-        const share = Math.round((s.value / donutTotal) * 100);
-        const activeCls = focusedSlice && focusedSlice.id === s.id ? "active" : "";
+      const peopleBarsHtml = peopleConfig.map(p => {
+        const spent = txs
+          .filter(t => t.kind !== "income" && t.user === p.name)
+          .reduce((s, t) => s + t.amount, 0);
+        const pct = p.max > 0 ? Math.min(100, (spent / p.max) * 100) : 0;
+        const barCls = spent > p.max ? "over" : pct > 85 ? "warn" : "";
         return `
-          <div class="legend-row ${activeCls}" data-donut-id="${s.id}">
-            <div class="legend-left">
-              <span class="legend-dot" style="background:${s.color}"></span>
-              <span>${s.emoji} ${s.label}</span>
+          <div class="bar-item">
+            <div class="bar-head">
+              <span class="bar-name">${p.emoji} ${p.name}</span>
+              <span class="bar-stat tabular"><strong>${formatEur(spent)}</strong> / ${formatEurShort(p.max)}</span>
             </div>
-            <span class="tabular"><strong>${share}%</strong> <span class="muted">(${formatEur(s.value)})</span></span>
+            <div class="bar-track-lg">
+              <div class="bar-fill-lg ${barCls}" style="width:${pct.toFixed(1)}%"></div>
+            </div>
           </div>
         `;
       }).join("");
 
-      // People Distribution (Wilfried, Marina, Misha, Gemeinsam)
-      const peopleMeta = [
-        { name: "Wilfried", emoji: "🧥", color: "#181A19" },
-        { name: "Marina", emoji: "🐼", color: "#52606D" },
-        { name: "Misha", emoji: "🧸", color: "#C5862B" },
-        { name: "Gemeinsam", emoji: "🏡", color: "#2E6F48" }
-      ];
-      const totalPersonSpend = Math.max(
-        txs.filter(t => t.kind !== "income").reduce((s, t) => s + t.amount, 0),
-        1
-      );
-      const byPerson = peopleMeta.map(p => {
-        const sum = txs.filter(t => t.kind !== "income" && t.user === p.name).reduce((s, t) => s + t.amount, 0);
-        const pct = txs.some(t => t.kind !== "income") ? Math.round((sum / totalPersonSpend) * 100) : 0;
-        return { ...p, sum, pct };
-      });
-
-      // Top 5 Biggest Single Expenses (replaces redundant 10-pot list)
-      const topExpenses = [...txs]
-        .filter(t => t.kind !== "income")
-        .sort((a, b) => b.amount - a.amount)
-        .slice(0, 5);
-
-      const topExpensesHtml = topExpenses.length
-        ? topExpenses.map((tx, idx) => {
-            const catName = getCategoryDisplay(tx);
-            const title = tx.description ? tx.description : catName;
-            return `
-              <div class="rank-row">
-                <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-                  <span class="rank-num tabular">${idx + 1}</span>
-                  <div style="min-width:0;">
-                    <div style="font-weight:550; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${title}</div>
-                    <div class="muted tabular">${tx.date.slice(8, 10)}.${tx.date.slice(5, 7)}. · ${catName} · ${tx.user}</div>
-                  </div>
-                </div>
-                <strong class="tabular" style="flex-shrink:0;">${formatEur(tx.amount)}</strong>
-              </div>
-            `;
-          }).join("")
-        : `<div class="empty-state">Sobald du Buchungen einträgst, erscheinen hier automatisch die größten Ausgabentreiber.</div>`;
+      // All 10 Category Loading Bars (Ist vs. Topf-Maximum)
+      const catBarsHtml = CATEGORIES.map(cat => {
+        const spent = txs
+          .filter(t => t.kind === "variable" && t.categoryId === cat.id)
+          .reduce((s, t) => s + t.amount, 0);
+        const pct = cat.budget > 0 ? Math.min(100, (spent / cat.budget) * 100) : 0;
+        const barCls = spent > cat.budget ? "over" : pct > 85 ? "warn" : "";
+        return `
+          <div class="bar-item">
+            <div class="bar-head">
+              <span class="bar-name">${cat.emoji} ${cat.short}</span>
+              <span class="bar-stat tabular"><strong>${formatEur(spent)}</strong> / ${formatEurShort(cat.budget)}</span>
+            </div>
+            <div class="bar-track-lg">
+              <div class="bar-fill-lg ${barCls}" style="width:${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
 
       return `
         <section class="card">
-          <div class="hero-kicker">Tages-Rhythmus &amp; Rest-Tempo</div>
-          <div class="kpi-banner tabular">
-            <div class="kpi-tile">
-              <div class="kpi-tile-lbl">${isCurrentMonth ? `Verfügbar / Tag (${remainingDays} T.)` : "Tages-Schnitt im Monat"}</div>
-              <div class="kpi-tile-val" style="color:var(--sage)">${formatEur(isCurrentMonth ? dailyAllowance : avgDailySpent)}</div>
-            </div>
-            <div class="kpi-tile">
-              <div class="kpi-tile-lbl">Ideales Tageslimit</div>
-              <div class="kpi-tile-val">${formatEur(idealDaily)}</div>
-            </div>
-          </div>
-
-          <div style="margin-top:12px;">
-            <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" style="display:block; overflow:visible;">
-              <line x1="${pL}" y1="${idealLineY.toFixed(1)}" x2="${(pL + plotW).toFixed(1)}" y2="${idealLineY.toFixed(1)}" stroke="#9AA5B1" stroke-width="1" stroke-dasharray="3 3" />
-              ${barsSvg}
-              <text x="${pL}" y="${svgH - 3}" font-size="8.5" fill="#5E6460">1.</text>
-              <text x="${(pL + plotW / 2).toFixed(1)}" y="${svgH - 3}" text-anchor="middle" font-size="8.5" fill="#5E6460">15.</text>
-              <text x="${(pL + plotW).toFixed(1)}" y="${svgH - 3}" text-anchor="end" font-size="8.5" fill="#5E6460">${daysInMonth}.</text>
-            </svg>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="hero-kicker">Monats-Aufteilung (Antippen für Detail)</div>
-          <div class="donut-layout">
-            <div class="donut-wrap">
-              <svg width="164" height="164" viewBox="0 0 164 164" style="transform: rotate(-90deg);">
+          <div class="hero-kicker">${donutMode === "variable" ? "Verfügbares Budget (10 Töpfe)" : "Gesamtrahmen inkl. Fixkosten"}</div>
+          <div class="donut-hero">
+            <div class="donut-wrap" id="toggle-donut-mode" title="Antippen zum Wechseln">
+              <svg width="184" height="184" viewBox="0 0 184 184" style="transform: rotate(-90deg);">
                 ${donutSvg}
               </svg>
               <div class="donut-center">
                 <span class="donut-center-lbl">${centerLbl}</span>
                 <span class="donut-center-val tabular">${centerVal}</span>
-                <span class="donut-center-pct tabular">${centerPct}</span>
+                <span class="donut-center-sub">${centerSub}</span>
               </div>
             </div>
-            <div class="legend-list">${donutLegendHtml}</div>
+            <div class="donut-pills">${pillsHtml}</div>
           </div>
         </section>
 
         <section class="card">
-          <div class="hero-kicker">Ausgaben nach Personen</div>
-          <div class="person-grid tabular">
-            ${byPerson.map(p => `
-              <div class="person-card">
-                <div class="person-top">
-                  <span style="font-size:13px; font-weight:550;">${p.emoji} ${p.name}</span>
-                  <span class="muted">${p.pct}%</span>
-                </div>
-                <strong style="font-size:15px;">${formatEur(p.sum)}</strong>
-                <div class="person-bar">
-                  <div class="person-bar-fill" style="width:${p.pct}%; background:${p.color};"></div>
-                </div>
-              </div>
-            `).join("")}
-          </div>
+          <div class="hero-kicker">Personen · Stand im Monat</div>
+          <div class="bar-stack">${peopleBarsHtml}</div>
         </section>
 
         <section class="card">
-          <div class="hero-kicker">Größte Einzelausgaben im Monat</div>
-          <div style="margin-top:6px;">${topExpensesHtml}</div>
+          <div class="hero-kicker">Alle Kategorien · Stand im Monat</div>
+          <div class="bar-stack">${catBarsHtml}</div>
         </section>
       `;
     }
 
     function renderFixRow(f, showAreaTag) {
-      const meta = FIX_AREAS[f.area] || { emoji: "•", short: f.area, bg: "#EDF0EC", text: "#181A19" };
+      const meta = FIX_AREAS[f.area] || { emoji: "•", short: f.area, bg: "#EFF2EE", text: "#181A19" };
       const tagHtml = showAreaTag
         ? `<div><span class="area-tag" style="background:${meta.bg}; color:${meta.text};">${meta.emoji} ${meta.short}</span></div>`
         : "";
@@ -2040,13 +1911,13 @@
     }
 
     function bindGrafikEvents() {
-      document.querySelectorAll("[data-donut-id]").forEach(el => {
-        el.addEventListener("click", () => {
-          const id = el.dataset.donutId;
-          selectedDonutId = selectedDonutId === id ? null : id;
+      const donutEl = document.getElementById("toggle-donut-mode");
+      if (donutEl) {
+        donutEl.addEventListener("click", () => {
+          donutMode = donutMode === "variable" ? "total" : "variable";
           renderAll();
         });
-      });
+      }
     }
 
     function bindFixEvents() {
