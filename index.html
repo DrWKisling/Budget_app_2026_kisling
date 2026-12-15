@@ -19,6 +19,7 @@
       --sage-bg: #E2EAE4;
       --sage-text: #234932;
       --sage: #2B6A44;
+      --gold: #D4AF37;
       --amber: #BD7E24;
       --danger: #B03D35;
       --radius: 14px;
@@ -52,16 +53,14 @@
       letter-spacing: -0.02em;
     }
 
-    /* Ultra-Minimal Header */
+    /* Crisp, opaque Top Header without blur or overlap */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(247, 247, 245, 0.94);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      z-index: 30;
+      background: var(--bg);
       border-bottom: 1px solid var(--border);
-      padding: env(safe-area-inset-top, 12px) 16px 11px 16px;
+      padding: calc(env(safe-area-inset-top, 10px) + 6px) 16px 11px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -75,11 +74,11 @@
       min-width: 0;
     }
 
-    .w-logo {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--text);
+    .k-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #141514;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -110,8 +109,8 @@
     }
 
     .month-btn {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border: none;
       background: transparent;
       color: var(--text);
@@ -142,15 +141,16 @@
       background: var(--surface);
       color: var(--text);
       border-radius: 999px;
-      padding: 5px 10px;
+      padding: 6px 11px;
       font-family: var(--mono);
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       white-space: nowrap;
+      min-height: 32px;
     }
 
     .sync-btn:active {
@@ -776,9 +776,7 @@
       right: 0;
       bottom: 0;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: var(--surface);
       border-top: 1px solid var(--border);
       padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
       display: grid;
@@ -866,15 +864,15 @@
 
     .toast {
       position: fixed;
-      top: 66px;
+      bottom: calc(76px + env(safe-area-inset-bottom, 0px));
       left: 50%;
-      transform: translateX(-50%) translateY(-10px);
+      transform: translateX(-50%) translateY(8px);
       background: var(--text);
       color: #FFFFFF;
-      padding: 8px 14px;
+      padding: 7px 14px;
       border-radius: 999px;
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       opacity: 0;
       pointer-events: none;
@@ -963,11 +961,16 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="w-logo" aria-hidden="true">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-          <line x1="3" y1="20" x2="21" y2="20" stroke="#6E7872" stroke-width="1.5" stroke-linecap="round" />
-          <path d="M3.5 6.5L7.5 16.5L12 9.5L16.5 16.5L20.5 5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="20.5" cy="5" r="1.8" fill="#5CB37D" />
+      <!-- Picasso x Klimt minimalist K emblem -->
+      <div class="k-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <!-- Klimt gold geometric framing & dots -->
+          <rect x="2.2" y="2.2" width="19.6" height="19.6" rx="4" stroke="#D4AF37" stroke-width="0.9" stroke-opacity="0.7" />
+          <circle cx="18.2" cy="5.8" r="1.4" fill="#D4AF37" />
+          <circle cx="18.2" cy="18.2" r="1.1" fill="#D4AF37" fill-opacity="0.85" />
+          <!-- Picasso single-line cubist K -->
+          <path d="M6.8 4.8V19.2M16.4 5.2L8.2 12.1L16.8 19.0" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M8.2 12.1L12.6 12.1" stroke="#D4AF37" stroke-width="1.3" stroke-linecap="round" />
         </svg>
       </div>
       <span class="brand-title">Kisling</span>
@@ -979,7 +982,7 @@
         <span class="month-label tabular" id="month-label">Dez 2026</span>
         <button class="month-btn" id="next-month" aria-label="Nächster Monat">›</button>
       </div>
-      <button class="sync-btn" id="top-sync-btn" title="Buchungen aus iCloud laden">
+      <button class="sync-btn" id="top-sync-btn" title="Mit iCloud synchronisieren">
         <span class="sync-dot"></span>
         <span>iCloud Sync</span>
       </button>
@@ -1068,41 +1071,68 @@
   <!-- SheetJS for real .xlsx export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
+    // Picasso x Klimt minimalist K Apple Touch Icon (180x180)
     (function generateTouchIcon() {
       const canvas = document.createElement("canvas");
       canvas.width = 180;
       canvas.height = 180;
       const ctx = canvas.getContext("2d");
 
-      ctx.fillStyle = "#161817";
+      // Deep matte black canvas
+      ctx.fillStyle = "#141514";
       ctx.beginPath();
       ctx.roundRect(0, 0, 180, 180, 40);
       ctx.fill();
 
-      ctx.strokeStyle = "#6E7872";
-      ctx.lineWidth = 8;
-      ctx.lineCap = "round";
+      // Klimt fine gold hairline square border
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(34, 142);
-      ctx.lineTo(146, 142);
+      ctx.roundRect(18, 18, 144, 144, 26);
       ctx.stroke();
 
+      // Klimt subtle gold concentric spiral/dots on right
+      ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(134, 48, 14, 0, Math.PI * 1.65);
+      ctx.stroke();
+
+      ctx.fillStyle = "#D4AF37";
+      ctx.beginPath();
+      ctx.arc(134, 48, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(136, 134, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Picasso sharp cubist K in crisp white
       ctx.strokeStyle = "#FFFFFF";
       ctx.lineWidth = 13;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
+
+      // Vertical stem
       ctx.beginPath();
-      ctx.moveTo(36, 54);
-      ctx.lineTo(62, 120);
-      ctx.lineTo(90, 74);
-      ctx.lineTo(118, 120);
-      ctx.lineTo(144, 42);
+      ctx.moveTo(54, 40);
+      ctx.lineTo(54, 140);
       ctx.stroke();
 
-      ctx.fillStyle = "#5CB37D";
+      // Angular cubist upper & lower arms
       ctx.beginPath();
-      ctx.arc(144, 42, 10, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(124, 42);
+      ctx.lineTo(64, 92);
+      ctx.lineTo(128, 138);
+      ctx.stroke();
+
+      // Gold geometric accent bar
+      ctx.strokeStyle = "#D4AF37";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(64, 92);
+      ctx.lineTo(96, 92);
+      ctx.stroke();
 
       const link = document.getElementById("apple-touch-icon-link");
       if (link) link.href = canvas.toDataURL("image/png");
@@ -1113,8 +1143,8 @@
       { id: "groceries", name: "Supermarkt & Drogerie", short: "Supermarkt", emoji: "🛒", budget: 600.00, chips: ["BILLA", "BIPA", "Spar", "dm", "Wocheneinkauf"] },
       { id: "dining_out", name: "Dining Out & Take Away", short: "Dining Out", emoji: "🍽️", budget: 362.05, chips: ["Restaurant", "Take Away", "Pizza", "Raymonds"] },
       { id: "work_lunch", name: "Work Lunch & Café", short: "Lunch & Café", emoji: "☕", budget: 250.00, chips: ["Mittagessen", "Café", "Bäckerei", "Lunch"] },
-      { id: "wilfried_personal", name: "Wilfried Personal", short: "Wilfried", emoji: "🧥", budget: 200.00, chips: ["Kleidung", "Buch", "Ausrüstung", "Pflege"] },
-      { id: "marina_personal", name: "Marina Personal", short: "Marina", emoji: "🐼", budget: 200.00, chips: ["Kleidung", "Pflege", "Buch", "Persönlich"] },
+      { id: "wilfried_personal", name: "Wilfried Personal", short: "Wilfried Personal", emoji: "🧥", budget: 200.00, chips: ["Kleidung", "Buch", "Ausrüstung", "Pflege"] },
+      { id: "marina_personal", name: "Marina Personal", short: "Marina Personal", emoji: "🐼", budget: 200.00, chips: ["Kleidung", "Pflege", "Buch", "Persönlich"] },
       { id: "marina_sport", name: "Marina Sport", short: "Marina Sport", emoji: "🎾", budget: 110.00, chips: ["Tennis", "Training", "Ausrüstung", "Platzmiete"] },
       { id: "misha", name: "Misha", short: "Misha", emoji: "🧸", budget: 200.00, chips: ["Kleidung", "Buch", "Schach", "Kurs", "Spielzeug"] },
       { id: "other_household", name: "Haushalt & Alltag", short: "Haushalt", emoji: "🏡", budget: 396.38, chips: ["Reinigung", "Babysitter", "Wohnung", "Alltag"] },
@@ -1127,7 +1157,9 @@
       { label: "☕ Work Lunch & Café", catId: "work_lunch", desc: "Work Lunch & Café", user: "Wilfried" },
       { label: "🍽️ Dining", catId: "dining_out", desc: "Restaurant", user: "Gemeinsam" },
       { label: "🧸 Misha", catId: "misha", desc: "", user: "Misha" },
-      { label: "🛵 Tanken", catId: "transport", desc: "Tanken", user: "Wilfried" }
+      { label: "🛵 Tanken", catId: "transport", desc: "Tanken", user: "Wilfried" },
+      { label: "🐼 Marina Personal", catId: "marina_personal", desc: "Marina Personal", user: "Marina" },
+      { label: "🧥 Wilfried Personal", catId: "wilfried_personal", desc: "Wilfried Personal", user: "Wilfried" }
     ];
 
     const SPECIAL_CATEGORY = {
@@ -1177,7 +1209,7 @@
     ];
 
     const BASE_INCOME = 5435.90;
-    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v10";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v12";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Typ;Kategorie;Beschreibung;Person;Betrag (€)";
 
     function getCurrentMonthKey() {
@@ -1217,7 +1249,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => el.classList.remove("show"), 2400);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 2200);
     }
 
     function isValidTransaction(t) {
@@ -1225,7 +1257,7 @@
       const id = String(t.id || "");
       const desc = String(t.description || "").trim();
       const amt = Number(t.amount);
-      if (id.startsWith("sync-") || desc === "Sync-Abgleich") return false;
+      if (id.startsWith("sync-") || id.startsWith("del-") || desc === "Sync-Abgleich") return false;
       if (Number.isNaN(amt) || amt <= 0) return false;
       return true;
     }
@@ -1234,31 +1266,32 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v11") ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v10") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v9") ||
           localStorage.getItem("wm_haushaltsbudget_v2026_12_v8") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12_v7") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12_v6") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12_v5") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12_v4") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12_v3") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12_v2") ||
-          localStorage.getItem("wm_haushaltsbudget_v2026_12");
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v7");
         if (raw) {
           const parsed = JSON.parse(raw);
+          const deletedSet = new Set(Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []);
           const cleanTxs = Array.isArray(parsed.transactions)
-            ? parsed.transactions.filter(isValidTransaction)
+            ? parsed.transactions.filter(t => isValidTransaction(t) && !deletedSet.has(t.id))
             : [];
           return {
             selectedMonth: parsed.selectedMonth || getCurrentMonthKey(),
             activeTab: "heute",
-            transactions: cleanTxs
+            transactions: cleanTxs,
+            deletedIds: Array.from(deletedSet),
+            deletedRecords: Array.isArray(parsed.deletedRecords) ? parsed.deletedRecords : []
           };
         }
       } catch (e) {}
       return {
         selectedMonth: getCurrentMonthKey(),
         activeTab: "heute",
-        transactions: []
+        transactions: [],
+        deletedIds: [],
+        deletedRecords: []
       };
     }
 
@@ -1305,9 +1338,30 @@
       const rawImport = params.get("sync_import");
       if (!rawImport) return;
 
-      let added = 0;
+      const deletedSet = new Set(state.deletedIds || []);
       const lines = rawImport.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+      // Pass 1: Collect remote deletion markers (del-<id> or negative amounts) so deletions sync across devices too
+      for (const line of lines) {
+        if (line.startsWith("Buchungs-ID;")) continue;
+        const parts = line.split(";").map(p => p.trim());
+        if (parts.length < 7) continue;
+        const id = parts[0] || "";
+        const kindRaw = (parts[2] || "").toLowerCase();
+        const amtRaw = parts[parts.length - 1] || "";
+        const amount = parseFloat(amtRaw.replace(",", "."));
+        if (id.startsWith("del-") || kindRaw.includes("gelöscht") || (!Number.isNaN(amount) && amount < 0)) {
+          const origId = id.startsWith("del-") ? id.slice(4) : id;
+          if (origId) deletedSet.add(origId);
+        }
+      }
+
+      state.deletedIds = Array.from(deletedSet);
+      state.transactions = state.transactions.filter(t => !deletedSet.has(t.id));
+
+      // Pass 2: Import active rows not in deletedSet
       const existingIds = new Set(state.transactions.map(t => t.id));
+      let added = 0;
 
       for (const line of lines) {
         if (line.startsWith("Buchungs-ID;")) continue;
@@ -1322,9 +1376,11 @@
           [id, dateStr, kindRaw, catRaw, desc, user, amtRaw] = parts;
         }
 
-        if (!id || id.startsWith("sync-") || desc === "Sync-Abgleich") continue;
+        if (!id || id.startsWith("sync-") || id.startsWith("del-") || desc === "Sync-Abgleich") continue;
+        if ((kindRaw || "").toLowerCase().includes("gelöscht")) continue;
         const amount = parseFloat((amtRaw || "").replace(",", "."));
         if (Number.isNaN(amount) || amount <= 0) continue;
+        if (deletedSet.has(id)) continue;
 
         if (!existingIds.has(id)) {
           existingIds.add(id);
@@ -1364,19 +1420,36 @@
       ].join(";");
     }
 
-    function triggerShortcutAppend(tx) {
-      const row = formatTxAsCsvRow(tx);
-      const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("Haushaltsbudget Sync")}&input=text&text=${encodeURIComponent(row)}`;
-      window.location.href = shortcutUrl;
+    function formatDeletedTxAsMinusRow(tx) {
+      return [
+        "del-" + tx.id,
+        tx.date,
+        "Gelöscht (Minus)",
+        getCategoryDisplay(tx),
+        (tx.description || "Gelöscht").replace(/;/g, ","),
+        tx.user,
+        (-Math.abs(Number(tx.amount))).toFixed(2)
+      ].join(";");
     }
 
-    function triggerShortcutPullOnly() {
-      const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("Haushaltsbudget Sync")}`;
+    function buildSyncPayloadForShortcut() {
+      const activeRows = state.transactions.map(formatTxAsCsvRow);
+      const minusRows = (state.deletedRecords || []).map(formatDeletedTxAsMinusRow);
+      return [...activeRows, ...minusRows].join("\n");
+    }
+
+    function triggerManualSync() {
+      saveState();
+      const payload = buildSyncPayloadForShortcut();
+      const shortcutUrl = payload
+        ? `shortcuts://run-shortcut?name=${encodeURIComponent("Haushaltsbudget Sync")}&input=text&text=${encodeURIComponent(payload)}`
+        : `shortcuts://run-shortcut?name=${encodeURIComponent("Haushaltsbudget Sync")}`;
       window.location.href = shortcutUrl;
     }
 
     function getMonthTransactions(ym) {
-      return state.transactions.filter(t => (t.date || "").startsWith(ym) && isValidTransaction(t));
+      const deletedSet = new Set(state.deletedIds || []);
+      return state.transactions.filter(t => (t.date || "").startsWith(ym) && isValidTransaction(t) && !deletedSet.has(t.id));
     }
 
     function getWasIstWas(tx) {
@@ -1599,9 +1672,9 @@
 
       const peopleConfig = [
         { name: "Wilfried", emoji: "🧥", max: 200.00 },
-        { name: "Marina", emoji: "🐼", max: 310.00 },
+        { name: "Marina", emoji: "🐼", max: 200.00 },
         { name: "Misha", emoji: "🧸", max: 200.00 },
-        { name: "Gemeinsam", emoji: "🏡", max: 1800.43 }
+        { name: "Gemeinsam", emoji: "🏡", max: 1910.43 }
       ];
 
       const peopleBarsHtml = peopleConfig.map(p => {
@@ -1774,15 +1847,18 @@
 
     function renderSyncTab() {
       const txs = getMonthTransactions(state.selectedMonth);
-      const sampleRow = txs.length
-        ? formatTxAsCsvRow(txs[txs.length - 1])
-        : `tx-17973525;${state.selectedMonth}-15;Variable Ausgabe;Wilfried Personal;Buch;Wilfried;20.00`;
+      const deletedCount = (state.deletedRecords || []).length;
+      const sampleRow = (state.deletedRecords || []).length
+        ? formatDeletedTxAsMinusRow(state.deletedRecords[state.deletedRecords.length - 1])
+        : (txs.length
+            ? formatTxAsCsvRow(txs[txs.length - 1])
+            : `tx-17973525;${state.selectedMonth}-15;Variable Ausgabe;Wilfried Personal;Buch;Wilfried;20.00`);
 
       return `
         <section class="card">
           <div class="hero-kicker">Excel-Export (.xlsx)</div>
           <div class="hero-sub" style="margin-bottom: 12px;">
-            Fertige Excel-Arbeitsmappe für <strong>${formatMonthLabel(state.selectedMonth)}</strong> mit Überschriften und separatem Blatt für alle 26 Fixbuchungen.
+            Fertige Excel-Arbeitsmappe für <strong>${formatMonthLabel(state.selectedMonth)}</strong> mit Überschriften, Minus-Stornos (${deletedCount}) und separatem Blatt für alle 26 Fixbuchungen.
           </div>
           <button class="btn btn-primary btn-block" id="export-xlsx-btn">Excel (.xlsx) herunterladen</button>
         </section>
@@ -1790,12 +1866,12 @@
         <section class="card">
           <div class="hero-kicker">iCloud Drive Live-CSV (haushaltsbudget.csv)</div>
           <div class="hero-sub" style="margin: 6px 0 10px 0;">
-            Klartext-Spalten für deinen iCloud-Kurzbefehl.
+            Synchronisiert erst auf Knopfdruck und schreibt gelöschte Buchungen als Minus-Zeile.
           </div>
           <div class="code-box">${CSV_HEADER}<br>${sampleRow}</div>
           <div class="btn-row" style="margin-top: 12px;">
-            <button class="btn btn-block" id="export-seed-csv-btn">Start-CSV mit Kopfzeile laden</button>
-            <button class="btn btn-block" id="manual-sync-btn">☁️ Aus iCloud einlesen</button>
+            <button class="btn btn-block" id="export-seed-csv-btn">haushaltsbudget.csv laden</button>
+            <button class="btn btn-block" id="manual-sync-btn">☁️ iCloud Sync jetzt ausführen</button>
           </div>
         </section>
       `;
@@ -1813,9 +1889,18 @@
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           const id = btn.dataset.delTx;
+          const target = state.transactions.find(t => t.id === id);
+          if (target) {
+            if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+            if (!Array.isArray(state.deletedRecords)) state.deletedRecords = [];
+            if (!state.deletedIds.includes(id)) {
+              state.deletedIds.push(id);
+              state.deletedRecords.push(target);
+            }
+          }
           state.transactions = state.transactions.filter(t => t.id !== id);
           renderAll();
-          showToast("Buchung entfernt");
+          showToast("Gelöscht (Minus beim nächsten iCloud Sync)");
         });
       });
 
@@ -1868,7 +1953,7 @@
     function bindSyncEvents() {
       document.getElementById("export-xlsx-btn").addEventListener("click", exportExcel);
       document.getElementById("export-seed-csv-btn").addEventListener("click", exportSeedCsv);
-      document.getElementById("manual-sync-btn").addEventListener("click", triggerShortcutPullOnly);
+      document.getElementById("manual-sync-btn").addEventListener("click", triggerManualSync);
     }
 
     function exportExcel() {
@@ -1877,6 +1962,7 @@
         return;
       }
       const txs = getMonthTransactions(state.selectedMonth);
+      const monthDeleted = (state.deletedRecords || []).filter(t => (t.date || "").startsWith(state.selectedMonth));
       const fixedTotal = FIXED_COSTS.reduce((s, f) => s + f.amount, 0);
       const varSpent = txs.filter(t => t.kind === "variable").reduce((s, t) => s + t.amount, 0);
       const specialSpent = txs.filter(t => t.kind === "special").reduce((s, t) => s + t.amount, 0);
@@ -1885,19 +1971,35 @@
       const totalExpenses = fixedTotal + varSpent + specialSpent;
       const saldo = totalIncome - totalExpenses;
 
+      const activeRows = txs.map(tx => {
+        const sign = tx.kind === "income" ? 1 : -1;
+        return [
+          tx.date,
+          getWasIstWas(tx),
+          getCategoryDisplay(tx),
+          tx.description || "",
+          tx.user,
+          Number((sign * tx.amount).toFixed(2))
+        ];
+      });
+
+      const minusRows = monthDeleted.map(tx => {
+        const originalSign = tx.kind === "income" ? 1 : -1;
+        const reversedAmt = Number((-originalSign * tx.amount).toFixed(2));
+        return [
+          tx.date,
+          "Gelöscht (Minus)",
+          getCategoryDisplay(tx),
+          tx.description || "Gelöscht",
+          tx.user,
+          reversedAmt
+        ];
+      });
+
       const sheetData = [
         ["Buchungsdatum", "Was ist was", "Kategorie", "Beschreibung", "Person", "Betrag (€)"],
-        ...txs.map(tx => {
-          const sign = tx.kind === "income" ? 1 : -1;
-          return [
-            tx.date,
-            getWasIstWas(tx),
-            getCategoryDisplay(tx),
-            tx.description || "",
-            tx.user,
-            Number((sign * tx.amount).toFixed(2))
-          ];
-        }),
+        ...activeRows,
+        ...minusRows,
         [],
         ["Monatszusammenfassung", formatMonthLabel(state.selectedMonth), "", "", "", ""],
         ["Basis-Einkommen (€)", BASE_INCOME, "", "", "", ""],
@@ -1936,7 +2038,10 @@
     }
 
     function exportSeedCsv() {
-      const lines = state.transactions.map(formatTxAsCsvRow);
+      const lines = [
+        ...state.transactions.map(formatTxAsCsvRow),
+        ...(state.deletedRecords || []).map(formatDeletedTxAsMinusRow)
+      ];
       const content = "\uFEFF" + [CSV_HEADER, ...lines].join("\r\n") + "\r\n";
       const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -2045,7 +2150,6 @@
       closeModal();
       renderAll();
       showToast("Buchung gespeichert");
-      triggerShortcutAppend(tx);
     });
 
     document.getElementById("prev-month").addEventListener("click", () => {
@@ -2058,7 +2162,7 @@
       renderAll();
     });
 
-    document.getElementById("top-sync-btn").addEventListener("click", triggerShortcutPullOnly);
+    document.getElementById("top-sync-btn").addEventListener("click", triggerManualSync);
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
