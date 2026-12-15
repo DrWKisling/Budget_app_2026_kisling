@@ -69,20 +69,17 @@
       min-width: 0;
     }
 
-    /* Minimalist W Monogram */
-    .w-badge {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
+    /* Architectural Geometric W + Rising Ledger Mark */
+    .w-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       background: var(--text);
-      color: #FFFFFF;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: 0;
       flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(24, 26, 25, 0.14);
     }
 
     .brand-title-wrap {
@@ -447,32 +444,103 @@
       color: var(--danger);
     }
 
-    /* Charts & Analytics */
-    .chart-box {
+    /* Graphical Section */
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
       margin-top: 10px;
     }
 
-    .bar-group {
-      margin-bottom: 12px;
+    .donut-wrap {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      flex-shrink: 0;
+      margin: 0 auto;
     }
 
-    .bar-label-row {
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .donut-center-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .donut-center-val {
+      font-size: 15px;
+      font-weight: 650;
+      margin-top: 1px;
+    }
+
+    .legend-list {
+      flex: 1;
+      min-width: 210px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .legend-row {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 12.5px;
-      margin-bottom: 4px;
+      gap: 8px;
     }
 
-    .bar-track {
-      height: 8px;
-      background: var(--surface-subtle);
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .stacked-bar {
+      height: 14px;
       border-radius: 999px;
       overflow: hidden;
+      background: var(--surface-subtle);
+      display: flex;
+      margin: 12px 0 10px 0;
     }
 
-    .bar-fill {
+    .stacked-seg {
       height: 100%;
-      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .person-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .person-card {
+      background: var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
     }
 
     /* Forms & Buttons */
@@ -736,6 +804,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       padding: 9px 0;
       border-bottom: 1px solid var(--border);
       font-size: 13px;
@@ -743,6 +812,17 @@
 
     .fix-row:last-child {
       border-bottom: none;
+    }
+
+    .due-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: var(--sage-bg);
+      color: var(--sage-text);
+      margin-right: 5px;
     }
 
     .code-box {
@@ -760,8 +840,14 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <!-- Minimalist W Monogram -->
-      <div class="w-badge" aria-hidden="true">W</div>
+      <!-- Minimalist Architectural Financial W Mark -->
+      <div class="w-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <line x1="3" y1="20" x2="21" y2="20" stroke="#6E7872" stroke-width="1.5" stroke-linecap="round" />
+          <path d="M3.5 6.5L7.5 16.5L12 9.5L16.5 16.5L20.5 5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="20.5" cy="5" r="1.8" fill="#5CB37D" />
+        </svg>
+      </div>
       <div class="brand-title-wrap">
         <span class="brand-title">Haushaltsbudget</span>
         <span class="brand-sub">Wien · 10+1 Töpfe</span>
@@ -774,7 +860,7 @@
         <span class="month-label tabular" id="month-label">Dez 2026</span>
         <button class="month-btn" id="next-month" aria-label="Nächster Monat">›</button>
       </div>
-      <button class="sync-btn" id="top-sync-btn" title="Mit iCloud Kurzbefehl synchronisieren">
+      <button class="sync-btn" id="top-sync-btn" title="Buchungen aus iCloud laden">
         <span class="sync-dot"></span>
         <span>Sync</span>
       </button>
@@ -862,37 +948,59 @@
   <!-- SheetJS for real .xlsx export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
-    // Generate minimalist Apple Touch Icon ("W")
+    // Generate minimalist architectural financial W Apple Touch Icon
     (function generateTouchIcon() {
       const canvas = document.createElement("canvas");
       canvas.width = 180;
       canvas.height = 180;
       const ctx = canvas.getContext("2d");
+
       ctx.fillStyle = "#181A19";
       ctx.beginPath();
-      ctx.roundRect(0, 0, 180, 180, 38);
+      ctx.roundRect(0, 0, 180, 180, 40);
       ctx.fill();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "600 84px -apple-system, BlinkMacSystemFont, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("W", 90, 94);
+
+      ctx.strokeStyle = "#6E7872";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(34, 142);
+      ctx.lineTo(146, 142);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 13;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(36, 54);
+      ctx.lineTo(62, 120);
+      ctx.lineTo(90, 74);
+      ctx.lineTo(118, 120);
+      ctx.lineTo(144, 42);
+      ctx.stroke();
+
+      ctx.fillStyle = "#5CB37D";
+      ctx.beginPath();
+      ctx.arc(144, 42, 10, 0, Math.PI * 2);
+      ctx.fill();
+
       const link = document.getElementById("apple-touch-icon-link");
       if (link) link.href = canvas.toDataURL("image/png");
     })();
 
-    // 10 Variable Categories (2.510,43 €) + Marina Personal & Marina Sport separated
+    // 10 Variable Categories (2.510,43 €)
     const CATEGORIES = [
-      { id: "groceries", name: "Supermarkt & Drogerie", emoji: "🛒", budget: 600.00, chips: ["BILLA", "BIPA", "Spar", "dm", "Wocheneinkauf", "Sonstiges"] },
-      { id: "dining_out", name: "Dining Out & Take Away", emoji: "🍽️", budget: 362.05, chips: ["Restaurant", "Take Away", "Pizza", "Raymonds", "Sonstiges"] },
-      { id: "work_lunch", name: "Work Lunch & Café", emoji: "☕", budget: 250.00, chips: ["Mittagessen", "Café", "Bäckerei", "Lunch", "Sonstiges"] },
-      { id: "wilfried_personal", name: "Wilfried Personal", emoji: "🧥", budget: 200.00, chips: ["Kleidung", "Buch", "Ausrüstung", "Pflege", "Sonstiges"] },
-      { id: "marina_personal", name: "Marina Personal", emoji: "🐼", budget: 200.00, chips: ["Kleidung", "Pflege", "Buch", "Persönlich", "Sonstiges"] },
-      { id: "marina_sport", name: "Marina Sport", emoji: "🎾", budget: 110.00, chips: ["Tennis", "Training", "Ausrüstung", "Platzmiete", "Sonstiges"] },
-      { id: "misha", name: "Misha", emoji: "🧸", budget: 200.00, chips: ["Kleidung", "Buch", "Schach", "Kurs", "Spielzeug", "Sonstiges"] },
-      { id: "other_household", name: "Haushalt & Alltag", emoji: "🏡", budget: 396.38, chips: ["Reinigung", "Babysitter", "Wohnung", "Alltag", "Sonstiges"] },
-      { id: "health_therapy", name: "Gesundheit & Therapie", emoji: "🌿", budget: 100.00, chips: ["Apotheke", "Therapie", "Arzt", "Medikamente", "Sonstiges"] },
-      { id: "transport", name: "Mobilität & Tanken", emoji: "🛵", budget: 90.00, chips: ["Tanken", "ÖPNV", "Parken", "Service", "Sonstiges"] }
+      { id: "groceries", name: "Supermarkt & Drogerie", emoji: "🛒", color: "#2E6F48", budget: 600.00, chips: ["BILLA", "BIPA", "Spar", "dm", "Wocheneinkauf", "Sonstiges"] },
+      { id: "dining_out", name: "Dining Out & Take Away", emoji: "🍽️", color: "#4D8B66", budget: 362.05, chips: ["Restaurant", "Take Away", "Pizza", "Raymonds", "Sonstiges"] },
+      { id: "work_lunch", name: "Work Lunch & Café", emoji: "☕", color: "#76A88A", budget: 250.00, chips: ["Mittagessen", "Café", "Bäckerei", "Lunch", "Sonstiges"] },
+      { id: "wilfried_personal", name: "Wilfried Personal", emoji: "🧥", color: "#1F2933", budget: 200.00, chips: ["Kleidung", "Buch", "Ausrüstung", "Pflege", "Sonstiges"] },
+      { id: "marina_personal", name: "Marina Personal", emoji: "🐼", color: "#52606D", budget: 200.00, chips: ["Kleidung", "Pflege", "Buch", "Persönlich", "Sonstiges"] },
+      { id: "marina_sport", name: "Marina Sport", emoji: "🎾", color: "#829AB1", budget: 110.00, chips: ["Tennis", "Training", "Ausrüstung", "Platzmiete", "Sonstiges"] },
+      { id: "misha", name: "Misha", emoji: "🧸", color: "#C5862B", budget: 200.00, chips: ["Kleidung", "Buch", "Schach", "Kurs", "Spielzeug", "Sonstiges"] },
+      { id: "other_household", name: "Haushalt & Alltag", emoji: "🏡", color: "#D9A45B", budget: 396.38, chips: ["Reinigung", "Babysitter", "Wohnung", "Alltag", "Sonstiges"] },
+      { id: "health_therapy", name: "Gesundheit & Therapie", emoji: "🌿", color: "#3B7A75", budget: 100.00, chips: ["Apotheke", "Therapie", "Arzt", "Medikamente", "Sonstiges"] },
+      { id: "transport", name: "Mobilität & Tanken", emoji: "🛵", color: "#7B8794", budget: 90.00, chips: ["Tanken", "ÖPNV", "Parken", "Service", "Sonstiges"] }
     ];
 
     const SPECIAL_CATEGORY = {
@@ -903,37 +1011,39 @@
       chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig", "Sonstiges"]
     };
 
+    // 26 Fixed Costs including regular monthly booking day
     const FIXED_COSTS = [
-      { area: "Wohnen & Energie", name: "Miete (Bank99)", amount: 1155.00 },
-      { area: "Wohnen & Energie", name: "Wien Energie", amount: 303.00 },
-      { area: "Wohnen & Energie", name: "Helvetia Haushaltsversicherung", amount: 19.42 },
-      { area: "Schule & Betreuung", name: "Schule", amount: 376.00 },
-      { area: "Schule & Betreuung", name: "Hort", amount: 240.00 },
-      { area: "Schule & Betreuung", name: "Merkur Krankenversicherung Misha", amount: 55.00 },
-      { area: "Vorsorge, Recht & Sport", name: "LPV Lebensversicherung (Postbank)", amount: 136.00 },
-      { area: "Vorsorge, Recht & Sport", name: "Wilfried Gym", amount: 109.00 },
-      { area: "Vorsorge, Recht & Sport", name: "Wilfried Club", amount: 95.00 },
-      { area: "Vorsorge, Recht & Sport", name: "Zürich Lebensversicherung (Postbank)", amount: 50.00 },
-      { area: "Vorsorge, Recht & Sport", name: "ARAG Rechtsschutz", amount: 23.00 },
-      { area: "Cloud, Telekom & Medien", name: "T-Mobile", amount: 45.00 },
-      { area: "Cloud, Telekom & Medien", name: "ORF-Beitrag", amount: 31.00 },
-      { area: "Cloud, Telekom & Medien", name: "Magenta MSK", amount: 23.90 },
-      { area: "Cloud, Telekom & Medien", name: "Magenta WAK", amount: 22.00 },
-      { area: "Cloud, Telekom & Medien", name: "Spotify (Marina Karte)", amount: 16.99 },
-      { area: "Cloud, Telekom & Medien", name: "Netflix", amount: 13.99 },
-      { area: "Cloud, Telekom & Medien", name: "Dropbox WAK (Marina Karte)", amount: 11.99 },
-      { area: "Cloud, Telekom & Medien", name: "Apple iCloud+ WAK (1 TB)", amount: 9.99 },
-      { area: "Cloud, Telekom & Medien", name: "Google One MSK", amount: 9.99 },
-      { area: "Cloud, Telekom & Medien", name: "Apple iCloud+ MSK", amount: 3.99 },
-      { area: "Cloud, Telekom & Medien", name: "Google One WAK (Marina Karte)", amount: 1.99 },
-      { area: "Cloud, Telekom & Medien", name: "New York Times", amount: 1.00 },
-      { area: "Fahrzeuge & Mobilität", name: "Muki Auto Versicherung", amount: 115.00 },
-      { area: "Fahrzeuge & Mobilität", name: "Vespa", amount: 40.22 },
-      { area: "Fahrzeuge & Mobilität", name: "Brixton", amount: 17.00 }
+      { day: 1, area: "Wohnen & Energie", name: "Miete (Bank99)", amount: 1155.00 },
+      { day: 5, area: "Wohnen & Energie", name: "Wien Energie", amount: 303.00 },
+      { day: 1, area: "Wohnen & Energie", name: "Helvetia Haushaltsversicherung", amount: 19.42 },
+      { day: 1, area: "Schule & Betreuung", name: "Schule", amount: 376.00 },
+      { day: 5, area: "Schule & Betreuung", name: "Hort", amount: 240.00 },
+      { day: 3, area: "Schule & Betreuung", name: "Merkur Krankenversicherung Misha", amount: 55.00 },
+      { day: 1, area: "Vorsorge, Recht & Sport", name: "LPV Lebensversicherung (Postbank)", amount: 136.00 },
+      { day: 1, area: "Vorsorge, Recht & Sport", name: "Wilfried Gym", amount: 109.00 },
+      { day: 15, area: "Vorsorge, Recht & Sport", name: "Wilfried Club", amount: 95.00 },
+      { day: 1, area: "Vorsorge, Recht & Sport", name: "Zürich Lebensversicherung (Postbank)", amount: 50.00 },
+      { day: 5, area: "Vorsorge, Recht & Sport", name: "ARAG Rechtsschutz", amount: 23.00 },
+      { day: 15, area: "Cloud, Telekom & Medien", name: "T-Mobile", amount: 45.00 },
+      { day: 10, area: "Cloud, Telekom & Medien", name: "ORF-Beitrag", amount: 31.00 },
+      { day: 12, area: "Cloud, Telekom & Medien", name: "Magenta MSK", amount: 23.90 },
+      { day: 12, area: "Cloud, Telekom & Medien", name: "Magenta WAK", amount: 22.00 },
+      { day: 14, area: "Cloud, Telekom & Medien", name: "Spotify (Marina Karte)", amount: 16.99 },
+      { day: 18, area: "Cloud, Telekom & Medien", name: "Netflix", amount: 13.99 },
+      { day: 20, area: "Cloud, Telekom & Medien", name: "Dropbox WAK (Marina Karte)", amount: 11.99 },
+      { day: 8, area: "Cloud, Telekom & Medien", name: "Apple iCloud+ WAK (1 TB)", amount: 9.99 },
+      { day: 16, area: "Cloud, Telekom & Medien", name: "Google One MSK", amount: 9.99 },
+      { day: 9, area: "Cloud, Telekom & Medien", name: "Apple iCloud+ MSK", amount: 3.99 },
+      { day: 16, area: "Cloud, Telekom & Medien", name: "Google One WAK (Marina Karte)", amount: 1.99 },
+      { day: 22, area: "Cloud, Telekom & Medien", name: "New York Times", amount: 1.00 },
+      { day: 1, area: "Fahrzeuge & Mobilität", name: "Muki Auto Versicherung", amount: 115.00 },
+      { day: 4, area: "Fahrzeuge & Mobilität", name: "Vespa", amount: 40.22 },
+      { day: 4, area: "Fahrzeuge & Mobilität", name: "Brixton", amount: 17.00 }
     ];
 
     const BASE_INCOME = 5435.90;
-    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v2";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v3";
+    const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Typ;Kategorie;Beschreibung;Person;Betrag (€)";
 
     function getCurrentMonthKey() {
       const now = new Date();
@@ -944,6 +1054,11 @@
       const [y, m] = ym.split("-").map(Number);
       const d = new Date(y, m - 1, 1);
       return d.toLocaleDateString("de-AT", { month: "short", year: "numeric" });
+    }
+
+    function formatFixedDate(ym, day) {
+      const [, m] = ym.split("-");
+      return `${String(day).padStart(2, "0")}.${m}.`;
     }
 
     function shiftMonth(ym, delta) {
@@ -967,7 +1082,10 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("wm_haushaltsbudget_v2026_12");
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12_v2") ||
+          localStorage.getItem("wm_haushaltsbudget_v2026_12");
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
@@ -991,6 +1109,33 @@
     let state = loadState();
     let modalKind = "variable";
 
+    function normalizeKind(rawKind) {
+      const k = (rawKind || "").toLowerCase();
+      if (k === "income" || k.includes("einnahme")) return "income";
+      if (k === "special" || k.includes("sonder")) return "special";
+      return "variable";
+    }
+
+    function resolveCategoryId(rawCat) {
+      if (!rawCat) return "other_household";
+      const clean = rawCat.trim();
+      const byId = CATEGORIES.find(c => c.id === clean);
+      if (byId) return byId.id;
+      const byName = CATEGORIES.find(c => c.name.toLowerCase() === clean.toLowerCase());
+      if (byName) return byName.id;
+      if (clean.toLowerCase().includes("sonder")) return "special";
+      if (clean.toLowerCase().includes("einnahme")) return "income";
+      return "other_household";
+    }
+
+    function normalizeDate(rawDate) {
+      const d = (rawDate || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const m = d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+      return `${state.selectedMonth}-01`;
+    }
+
     // Handle incoming iCloud Shortcut ?sync_import=...
     (function consumeSyncImport() {
       const params = new URLSearchParams(window.location.search);
@@ -1002,21 +1147,34 @@
       const existingIds = new Set(state.transactions.map(t => t.id));
 
       for (const line of lines) {
+        if (line.startsWith("Buchungs-ID;")) continue;
         const parts = line.split(";").map(p => p.trim());
         if (parts.length < 7) continue;
-        const [id, dateStr, kind, catId, desc, user, amtRaw] = parts;
-        const amount = parseFloat(amtRaw.replace(",", "."));
-        if (!id || Number.isNaN(amount)) continue;
+
+        let id, dateStr, kindRaw, catRaw, desc, user, amtRaw;
+        if (parts.length >= 8 && /^\d{4}-\d{2}$/.test(parts[1])) {
+          // Legacy 8-column row support
+          [id, , dateStr, catRaw, desc, user, amtRaw] = parts;
+          kindRaw = "variable";
+        } else {
+          [id, dateStr, kindRaw, catRaw, desc, user, amtRaw] = parts;
+        }
+
+        if (!id || id.startsWith("sync-") || desc === "Sync-Abgleich") continue;
+        const amount = parseFloat((amtRaw || "").replace(",", "."));
+        if (Number.isNaN(amount) || amount === 0) continue;
+
         if (!existingIds.has(id)) {
           existingIds.add(id);
+          const kind = normalizeKind(kindRaw);
           state.transactions.push({
             id,
-            date: dateStr || `${state.selectedMonth}-01`,
-            kind: ["variable", "special", "income"].includes(kind) ? kind : "variable",
-            categoryId: catId || "other_household",
+            date: normalizeDate(dateStr),
+            kind,
+            categoryId: kind === "variable" ? resolveCategoryId(catRaw) : kind,
             description: desc || "",
             user: user || "Wilfried",
-            amount
+            amount: Math.abs(amount)
           });
           added++;
         }
@@ -1028,22 +1186,32 @@
       if (added > 0) {
         showToast(`${added} neue Buchung(en) aus iCloud geladen`);
       } else {
-        showToast("iCloud-Sync abgeschlossen");
+        showToast("iCloud-Sync abgeschlossen (aktuell)");
       }
     })();
 
-    function triggerShortcutSync(tx) {
-      const row = [
+    function formatTxAsCsvRow(tx) {
+      return [
         tx.id,
         tx.date,
-        tx.kind,
-        tx.categoryId,
+        getWasIstWas(tx),
+        getCategoryDisplay(tx),
         (tx.description || "").replace(/;/g, ","),
         tx.user,
         Number(tx.amount).toFixed(2)
       ].join(";");
+    }
 
+    // Sends a real booking row to Apple Shortcut (never sends empty dummy rows)
+    function triggerShortcutAppend(tx) {
+      const row = formatTxAsCsvRow(tx);
       const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("Haushaltsbudget Sync")}&input=text&text=${encodeURIComponent(row)}`;
+      window.location.href = shortcutUrl;
+    }
+
+    // Read-only pull from iCloud Shortcut without appending any row
+    function triggerShortcutPullOnly() {
+      const shortcutUrl = `shortcuts://run-shortcut?name=${encodeURIComponent("Haushaltsbudget Sync")}`;
       window.location.href = shortcutUrl;
     }
 
@@ -1206,64 +1374,162 @@
       const extraIncome = txs.filter(t => t.kind === "income").reduce((s, t) => s + t.amount, 0);
       const totalIncome = BASE_INCOME + extraIncome;
       const totalExpenses = fixedTotal + varSpent + specialSpent;
-      const maxFlow = Math.max(totalIncome, totalExpenses, 1);
+      const freeBuffer = Math.max(0, totalIncome - totalExpenses);
 
-      const flowBars = [
-        { label: "Einnahmen (Basis + Extra)", val: totalIncome, color: "#2E6F48" },
-        { label: "Fixkosten (26 Posten)", val: fixedTotal, color: "#181A19" },
-        { label: "Variable Töpfe", val: varSpent, color: "#4E8263" },
-        { label: "Sonder & Einmal", val: specialSpent, color: "#C5862B" }
-      ];
+      const denom = Math.max(totalIncome, totalExpenses, 1);
+      const pFixed = (fixedTotal / denom) * 100;
+      const pVar = (varSpent / denom) * 100;
+      const pSpec = (specialSpent / denom) * 100;
+      const pBuf = (freeBuffer / denom) * 100;
 
-      const flowHtml = flowBars.map(b => {
-        const pct = Math.min(100, (b.val / maxFlow) * 100);
-        return `
-          <div class="bar-group">
-            <div class="bar-label-row">
-              <span>${b.label}</span>
-              <strong class="tabular">${formatEur(b.val)}</strong>
-            </div>
-            <div class="bar-track">
-              <div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${b.color}"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
+      const slices = CATEGORIES.map(cat => {
+        const val = txs.filter(t => t.kind === "variable" && t.categoryId === cat.id).reduce((s, t) => s + t.amount, 0);
+        return { label: cat.name, emoji: cat.emoji, color: cat.color, value: val };
+      }).filter(s => s.value > 0).sort((a, b) => b.value - a.value);
 
-      const catBreakdown = CATEGORIES.map(cat => {
-        const spent = txs.filter(t => t.kind === "variable" && t.categoryId === cat.id).reduce((s, t) => s + t.amount, 0);
-        return { name: `${cat.emoji} ${cat.name}`, spent, budget: cat.budget };
-      }).sort((a, b) => b.spent - a.spent);
+      if (specialSpent > 0) {
+        slices.push({ label: "Sonder & Einmal", emoji: "✦", color: "#B54139", value: specialSpent });
+      }
 
-      const maxCat = Math.max(...catBreakdown.map(c => Math.max(c.spent, c.budget)), 1);
+      const activeTotal = slices.reduce((s, x) => s + x.value, 0);
+      const radius = 56;
+      const circumference = 2 * Math.PI * radius;
+      let offset = 0;
 
-      const catBarsHtml = catBreakdown.map(c => {
-        const pct = Math.min(100, (c.spent / maxCat) * 100);
-        const over = c.spent > c.budget;
-        return `
-          <div class="bar-group">
-            <div class="bar-label-row">
-              <span>${c.name}</span>
-              <span class="tabular">${formatEur(c.spent)} <span class="muted">/ ${formatEur(c.budget)}</span></span>
-            </div>
-            <div class="bar-track">
-              <div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${over ? "#B54139" : "#2E6F48"}"></div>
-            </div>
-          </div>
-        `;
-      }).join("");
+      const donutSegmentsSvg = activeTotal > 0
+        ? slices.map(s => {
+            const dash = (s.value / activeTotal) * circumference;
+            const seg = `<circle cx="76" cy="76" r="${radius}" fill="none" stroke="${s.color}" stroke-width="20" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" />`;
+            offset += dash;
+            return seg;
+          }).join("")
+        : `<circle cx="76" cy="76" r="${radius}" fill="none" stroke="#E2E6E0" stroke-width="20" />`;
+
+      const legendHtml = activeTotal > 0
+        ? slices.map(s => {
+            const share = ((s.value / activeTotal) * 100).toFixed(0);
+            return `
+              <div class="legend-row">
+                <div class="legend-left">
+                  <span class="legend-dot" style="background:${s.color}"></span>
+                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.emoji} ${s.label}</span>
+                </div>
+                <span class="tabular"><strong>${share}%</strong> <span class="muted">(${formatEur(s.value)})</span></span>
+              </div>
+            `;
+          }).join("")
+        : `<div class="muted">Noch keine variablen Buchungen im Monat erfasst.</div>`;
+
+      const [yr, mo] = state.selectedMonth.split("-").map(Number);
+      const daysInMonth = new Date(yr, mo, 0).getDate();
+      const dailyTotals = Array(daysInMonth).fill(0);
+      txs.filter(t => t.kind !== "income").forEach(t => {
+        const d = parseInt((t.date || "").slice(8, 10), 10);
+        if (d >= 1 && d <= daysInMonth) dailyTotals[d - 1] += t.amount;
+      });
+
+      const cumPoints = [];
+      let running = 0;
+      for (let i = 0; i < daysInMonth; i++) {
+        running += dailyTotals[i];
+        cumPoints.push(running);
+      }
+      const maxCurve = Math.max(running, 2510.43, 100);
+      const w = 320;
+      const h = 115;
+      const padL = 8;
+      const padR = 8;
+      const padT = 12;
+      const padB = 18;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const coords = cumPoints.map((val, idx) => {
+        const x = padL + (idx / Math.max(daysInMonth - 1, 1)) * plotW;
+        const y = padT + plotH - (val / maxCurve) * plotH;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const budgetY = padT + plotH - (2510.43 / maxCurve) * plotH;
+      const areaPoints = `${padL},${(padT + plotH).toFixed(1)} ${coords.join(" ")} ${(padL + plotW).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+      const byPerson = ["Wilfried", "Marina", "Gemeinsam"].map(p => {
+        const sum = txs.filter(t => t.kind !== "income" && t.user === p).reduce((s, t) => s + t.amount, 0);
+        return { name: p, sum };
+      });
 
       return `
         <section class="card">
-          <div class="hero-kicker">Einnahmen vs. Ausgaben</div>
-          <div class="hero-big tabular">${(totalIncome - totalExpenses) >= 0 ? "+" : ""}${formatEur(totalIncome - totalExpenses)}</div>
-          <div class="hero-sub tabular">Gesamtausgaben: ${formatEur(totalExpenses)} bei ${formatEur(totalIncome)} Einnahmen</div>
-          <div class="chart-box">${flowHtml}</div>
+          <div class="hero-kicker">Mittelverwendung im Monat</div>
+          <div class="hero-sub tabular">Verteilung der Gesamteinnahmen (${formatEur(totalIncome)})</div>
+
+          <div class="stacked-bar" title="Einnahmen-Aufteilung">
+            <div class="stacked-seg" style="width:${pFixed.toFixed(1)}%; background:#181A19;"></div>
+            <div class="stacked-seg" style="width:${pVar.toFixed(1)}%; background:#2E6F48;"></div>
+            <div class="stacked-seg" style="width:${pSpec.toFixed(1)}%; background:#C5862B;"></div>
+            <div class="stacked-seg" style="width:${pBuf.toFixed(1)}%; background:#DCE6DF;"></div>
+          </div>
+
+          <div class="legend-list" style="margin-top:8px;">
+            <div class="legend-row">
+              <div class="legend-left"><span class="legend-dot" style="background:#181A19"></span><span>Fixkosten (26)</span></div>
+              <strong class="tabular">${((fixedTotal / denom) * 100).toFixed(0)}% · ${formatEur(fixedTotal)}</strong>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left"><span class="legend-dot" style="background:#2E6F48"></span><span>Variable Ausgaben</span></div>
+              <strong class="tabular">${((varSpent / denom) * 100).toFixed(0)}% · ${formatEur(varSpent)}</strong>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left"><span class="legend-dot" style="background:#C5862B"></span><span>Sonder &amp; Einmal</span></div>
+              <strong class="tabular">${((specialSpent / denom) * 100).toFixed(0)}% · ${formatEur(specialSpent)}</strong>
+            </div>
+            <div class="legend-row">
+              <div class="legend-left"><span class="legend-dot" style="background:#DCE6DF"></span><span>Freier Überschuss</span></div>
+              <strong class="tabular" style="color:var(--sage)">${((freeBuffer / denom) * 100).toFixed(0)}% · ${formatEur(freeBuffer)}</strong>
+            </div>
+          </div>
         </section>
 
         <section class="card">
-          <div class="section-title" style="margin-bottom: 12px;">Ausgaben nach Kategorie (Ist vs. Budget)</div>
-          <div class="chart-box">${catBarsHtml}</div>
+          <div class="hero-kicker">Ausgaben-Anteile (Donut-Verteilung)</div>
+          <div class="donut-layout">
+            <div class="donut-wrap">
+              <svg width="152" height="152" viewBox="0 0 152 152" style="transform: rotate(-90deg);">
+                ${donutSegmentsSvg}
+              </svg>
+              <div class="donut-center">
+                <span class="donut-center-lbl">Erfasst</span>
+                <span class="donut-center-val tabular">${formatEur(activeTotal)}</span>
+              </div>
+            </div>
+            <div class="legend-list">${legendHtml}</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="hero-kicker">Monatsverlauf (Kumulierte Ausgaben vs. 2.510 € Linie)</div>
+          <div style="margin-top:10px;">
+            <svg width="100%" viewBox="0 0 ${w} ${h}" style="display:block; overflow:visible;">
+              <line x1="${padL}" y1="${budgetY.toFixed(1)}" x2="${(padL + plotW).toFixed(1)}" y2="${budgetY.toFixed(1)}" stroke="#C5862B" stroke-width="1.2" stroke-dasharray="4 3" />
+              <text x="${(padL + plotW).toFixed(1)}" y="${(budgetY - 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#C5862B">Töpfe-Limit 2.510 €</text>
+              <polygon points="${areaPoints}" fill="rgba(46, 111, 72, 0.12)" />
+              <polyline points="${coords.join(" ")}" fill="none" stroke="#2E6F48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <text x="${padL}" y="${h - 3}" font-size="8.5" fill="#5E6460">1.</text>
+              <text x="${(padL + plotW / 2).toFixed(1)}" y="${h - 3}" text-anchor="middle" font-size="8.5" fill="#5E6460">15.</text>
+              <text x="${(padL + plotW).toFixed(1)}" y="${h - 3}" text-anchor="end" font-size="8.5" fill="#5E6460">${daysInMonth}.</text>
+            </svg>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="hero-kicker">Ausgaben nach Person</div>
+          <div class="person-grid tabular">
+            ${byPerson.map(p => `
+              <div class="person-card">
+                <div class="metric-label">${p.name}</div>
+                <div class="metric-val" style="margin-top:3px;">${formatEur(p.sum)}</div>
+              </div>
+            `).join("")}
+          </div>
         </section>
       `;
     }
@@ -1273,13 +1539,17 @@
       const txs = getMonthTransactions(state.selectedMonth);
       const extraIncome = txs.filter(t => t.kind === "income").reduce((s, t) => s + t.amount, 0);
 
-      const rowsHtml = FIXED_COSTS.map(f => `
+      const sortedFixed = [...FIXED_COSTS].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
+
+      const rowsHtml = sortedFixed.map(f => `
         <div class="fix-row">
-          <div>
-            <div style="font-weight: 550;">${f.name}</div>
-            <div class="muted">${f.area}</div>
+          <div style="min-width:0;">
+            <div style="font-weight: 550;">
+              <span class="due-pill tabular">${formatFixedDate(state.selectedMonth, f.day)}</span>${f.name}
+            </div>
+            <div class="muted">${f.area} · Abbuchung am ${f.day}. des Monats</div>
           </div>
-          <strong class="tabular">${formatEur(f.amount)}</strong>
+          <strong class="tabular" style="flex-shrink:0;">${formatEur(f.amount)}</strong>
         </div>
       `).join("");
 
@@ -1303,7 +1573,7 @@
         </section>
 
         <div class="section-head">
-          <span class="section-title">26 Monatliche Fixkosten</span>
+          <span class="section-title">26 Fixbuchungen nach Buchungsdatum</span>
           <span class="section-meta tabular">${formatEur(fixedTotal)}</span>
         </div>
         <section class="card">${rowsHtml}</section>
@@ -1313,29 +1583,27 @@
     function renderSyncTab() {
       const txs = getMonthTransactions(state.selectedMonth);
       const sampleRow = txs.length
-        ? [txs[txs.length - 1].id, txs[txs.length - 1].date, txs[txs.length - 1].kind, txs[txs.length - 1].categoryId, (txs[txs.length - 1].description || "").replace(/;/g, ","), txs[txs.length - 1].user, Number(txs[txs.length - 1].amount).toFixed(2)].join(";")
-        : `demo-1;${state.selectedMonth}-15;variable;misha;Schach;Wilfried;20.00`;
+        ? formatTxAsCsvRow(txs[txs.length - 1])
+        : `tx-17973525;${state.selectedMonth}-15;Variable Ausgabe;Wilfried Personal;Buch;Wilfried;20.00`;
 
       return `
         <section class="card">
           <div class="hero-kicker">Excel-Export (.xlsx)</div>
           <div class="hero-sub" style="margin-bottom: 12px;">
-            Exportiert den gewählten Monat (<strong>${formatMonthLabel(state.selectedMonth)}</strong>) inklusive Kopfzeilen-Block oben sowie den Spalten <strong>Was ist was</strong>, <strong>Kategorie</strong> und <strong>Beschreibung</strong>.
+            Erstellt eine fertige Excel-Arbeitsmappe für <strong>${formatMonthLabel(state.selectedMonth)}</strong> mit sauberer Tabellenkopf-Zeile und separatem Blatt für alle 26 Fixbuchungen samt Buchungsdatum.
           </div>
-          <div class="btn-row">
-            <button class="btn btn-primary btn-block" id="export-xlsx-btn">Excel-Arbeitsmappe (.xlsx) herunterladen</button>
-            <button class="btn btn-block" id="export-csv-btn">CSV-Datei (.csv) herunterladen</button>
-          </div>
+          <button class="btn btn-primary btn-block" id="export-xlsx-btn">Excel-Arbeitsmappe (.xlsx) herunterladen</button>
         </section>
 
         <section class="card">
-          <div class="hero-kicker">iCloud Drive &amp; Apple Kurzbefehl</div>
+          <div class="hero-kicker">iCloud Drive Live-CSV (haushaltsbudget.csv)</div>
           <div class="hero-sub" style="margin: 6px 0 10px 0;">
-            Gemeinsamer Ordner: <strong>Haushaltsbudget / haushaltsbudget.csv</strong> · Kurzbefehl: <strong>Haushaltsbudget Sync</strong>
+            Alle neuen Buchungen werden ab sofort mit lesbaren Klartext-Spalten an deine iCloud-Datei übergeben (ohne leere Sync-Zeilen).
           </div>
-          <div class="code-box">${sampleRow}</div>
-          <div style="margin-top: 12px;">
-            <button class="btn btn-block" id="manual-sync-btn">☁️ Jetzt mit iCloud Kurzbefehl abgleichen</button>
+          <div class="code-box">${CSV_HEADER}<br>${sampleRow}</div>
+          <div class="btn-row" style="margin-top: 12px;">
+            <button class="btn btn-block" id="export-seed-csv-btn">Saubere Start-CSV mit Kopfzeile (haushaltsbudget.csv)</button>
+            <button class="btn btn-block" id="manual-sync-btn">☁️ Buchungen aus iCloud einlesen</button>
           </div>
         </section>
       `;
@@ -1361,19 +1629,8 @@
 
     function bindSyncEvents() {
       document.getElementById("export-xlsx-btn").addEventListener("click", exportExcel);
-      document.getElementById("export-csv-btn").addEventListener("click", exportCsv);
-      document.getElementById("manual-sync-btn").addEventListener("click", () => {
-        const ping = {
-          id: "sync-" + Date.now(),
-          date: `${state.selectedMonth}-01`,
-          kind: "variable",
-          categoryId: "other_household",
-          description: "Sync-Abgleich",
-          user: "Wilfried",
-          amount: 0
-        };
-        triggerShortcutSync(ping);
-      });
+      document.getElementById("export-seed-csv-btn").addEventListener("click", exportSeedCsv);
+      document.getElementById("manual-sync-btn").addEventListener("click", triggerShortcutPullOnly);
     }
 
     function exportExcel() {
@@ -1391,76 +1648,67 @@
       const saldo = totalIncome - totalExpenses;
 
       const sheetData = [
-        ["Haushaltsbudget — Monatsauswertung", formatMonthLabel(state.selectedMonth)],
-        ["Basis-Einkommen (€)", BASE_INCOME],
-        ["Extra-Einnahmen (€)", extraIncome],
-        ["Einnahmen gesamt (€)", totalIncome],
-        ["Fixkosten (26 Posten, €)", fixedTotal],
-        ["Variable Ausgaben (€)", varSpent],
-        ["Sonder- & Einmalausgaben (€)", specialSpent],
-        ["Ausgaben gesamt (€)", totalExpenses],
-        ["Saldo (€)", saldo],
+        ["Buchungsdatum", "Was ist was", "Kategorie", "Beschreibung", "Person", "Betrag (€)"],
+        ...txs.map(tx => {
+          const sign = tx.kind === "income" ? 1 : -1;
+          return [
+            tx.date,
+            getWasIstWas(tx),
+            getCategoryDisplay(tx),
+            tx.description || "",
+            tx.user,
+            Number((sign * tx.amount).toFixed(2))
+          ];
+        }),
         [],
-        ["Datum", "Was ist was", "Kategorie", "Beschreibung", "Person", "Betrag (€)"]
+        ["Monatszusammenfassung", formatMonthLabel(state.selectedMonth), "", "", "", ""],
+        ["Basis-Einkommen (€)", BASE_INCOME, "", "", "", ""],
+        ["Extra-Einnahmen (€)", extraIncome, "", "", "", ""],
+        ["Einnahmen gesamt (€)", totalIncome, "", "", "", ""],
+        ["Fixkosten (26 Posten, €)", fixedTotal, "", "", "", ""],
+        ["Variable Ausgaben (€)", varSpent, "", "", "", ""],
+        ["Sonder- & Einmalausgaben (€)", specialSpent, "", "", "", ""],
+        ["Ausgaben gesamt (€)", totalExpenses, "", "", "", ""],
+        ["Monatssaldo (€)", saldo, "", "", "", ""]
       ];
-
-      txs.forEach(tx => {
-        const sign = tx.kind === "income" ? 1 : -1;
-        sheetData.push([
-          tx.date,
-          getWasIstWas(tx),
-          getCategoryDisplay(tx),
-          tx.description || "",
-          tx.user,
-          Number((sign * tx.amount).toFixed(2))
-        ]);
-      });
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(sheetData);
       ws["!cols"] = [
-        { wch: 14 },
+        { wch: 16 },
         { wch: 24 },
         { wch: 24 },
         { wch: 30 },
         { wch: 14 },
         { wch: 14 }
       ];
-      XLSX.utils.book_append_sheet(wb, ws, "Monatsübersicht");
+      XLSX.utils.book_append_sheet(wb, ws, "Buchungen");
 
+      const sortedFixed = [...FIXED_COSTS].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
       const fixRows = [
-        ["Bereich", "Fixkosten-Posten", "Monatsbetrag (€)"],
-        ...FIXED_COSTS.map(f => [f.area, f.name, f.amount])
+        ["Buchungsdatum", "Bereich", "Fixkosten-Posten", "Monatsbetrag (€)"],
+        ...sortedFixed.map(f => [`${state.selectedMonth}-${String(f.day).padStart(2, "0")}`, f.area, f.name, f.amount])
       ];
       const wsFix = XLSX.utils.aoa_to_sheet(fixRows);
-      wsFix["!cols"] = [{ wch: 26 }, { wch: 36 }, { wch: 16 }];
-      XLSX.utils.book_append_sheet(wb, wsFix, "Fixkosten");
+      wsFix["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 36 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, wsFix, "Fixbuchungen");
 
       XLSX.writeFile(wb, `Haushaltsbudget_${state.selectedMonth}.xlsx`);
-      showToast("Excel-Datei (.xlsx) erstellt");
+      showToast("Excel-Datei (.xlsx) mit Überschriften erstellt");
     }
 
-    function exportCsv() {
-      const txs = getMonthTransactions(state.selectedMonth);
-      const header = ["id", "date", "kind", "was_ist_was", "category", "description", "user", "amount"].join(";");
-      const lines = txs.map(tx => [
-        tx.id,
-        tx.date,
-        tx.kind,
-        getWasIstWas(tx),
-        getCategoryDisplay(tx),
-        (tx.description || "").replace(/;/g, ","),
-        tx.user,
-        Number(tx.amount).toFixed(2)
-      ].join(";"));
-      const blob = new Blob([[header, ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+    // Exports a clean replacement haushaltsbudget.csv with header row + all local transactions
+    function exportSeedCsv() {
+      const lines = state.transactions.map(formatTxAsCsvRow);
+      const content = "\uFEFF" + [CSV_HEADER, ...lines].join("\r\n") + "\r\n";
+      const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `haushaltsbudget_${state.selectedMonth}.csv`;
+      a.download = "haushaltsbudget.csv";
       a.click();
       URL.revokeObjectURL(url);
-      showToast("CSV exportiert");
+      showToast("haushaltsbudget.csv mit Kopfzeile gespeichert");
     }
 
     // Modal handling
@@ -1558,7 +1806,7 @@
       closeModal();
       renderAll();
       showToast("Buchung gespeichert");
-      triggerShortcutSync(tx);
+      triggerShortcutAppend(tx);
     });
 
     document.getElementById("prev-month").addEventListener("click", () => {
@@ -1571,18 +1819,7 @@
       renderAll();
     });
 
-    document.getElementById("top-sync-btn").addEventListener("click", () => {
-      const ping = {
-        id: "sync-" + Date.now(),
-        date: `${state.selectedMonth}-01`,
-        kind: "variable",
-        categoryId: "other_household",
-        description: "Sync-Abgleich",
-        user: "Wilfried",
-        amount: 0
-      };
-      triggerShortcutSync(ping);
-    });
+    document.getElementById("top-sync-btn").addEventListener("click", triggerShortcutPullOnly);
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
