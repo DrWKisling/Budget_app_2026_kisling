@@ -8,13 +8,13 @@
   <!-- iPhone PWA / Home Screen Meta-Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Haushaltsbudget" />
+  <meta name="apple-mobile-web-app-title" content="Budget" />
   <meta name="theme-color" content="#F7F6F2" />
   <meta name="format-detection" content="telephone=no" />
 
-  <!-- Eingebettetes SVG App-Icon in Salbeigrün (#4A6B5D) -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='42' fill='%234A6B5D'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%23FFFFFF' stroke-opacity='0.22' stroke-width='6'/%3E%3Ctext x='90' y='111' font-family='-apple-system,BlinkMacSystemFont,sans-serif' font-size='64' font-weight='700' fill='%23FFFFFF' text-anchor='middle'%3E%E2%82%AC%3C/text%3E%3C/svg%3E" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234A6B5D'/%3E%3Ctext x='32' y='43' font-family='-apple-system,sans-serif' font-size='32' font-weight='700' fill='%23FFFFFF' text-anchor='middle'%3E%E2%82%AC%3C/text%3E%3C/svg%3E" />
+  <!-- Minimalistisches SVG Fallback-Icon (wird beim Laden zusätzlich als hochauflösendes 180x180 PNG für iOS gerendert) -->
+  <link id="apple-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231A1B1E'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%23F7F6F2' stroke-width='2.5' stroke-opacity='0.9'/%3E%3Cpath d='M60 72 L75 110 L90 78 L105 110 L120 72' fill='none' stroke='%23F7F6F2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='52' y1='90' x2='128' y2='90' stroke='%23B89F72' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231A1B1E'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23F7F6F2' stroke-width='1.8'/%3E%3Cpath d='M21 25 L26.5 39 L32 27.5 L37.5 39 L43 25' fill='none' stroke='%23F7F6F2' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='18' y1='32' x2='46' y2='32' stroke='%23B89F72' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -30,18 +30,19 @@
           },
           colors: {
             sage: {
-              50: '#F4F7F5',
-              100: '#E8EFEA',
-              200: '#D1DFD6',
-              500: '#5B7F70',
-              600: '#4A6B5D',
-              700: '#3B574B',
+              50: '#F3F6F4',
+              100: '#E6EDE9',
+              200: '#CDDCD3',
+              500: '#4D6E5E',
+              600: '#3D5A4C',
+              700: '#2E463B',
             },
             paper: '#F7F6F2',
-            ink: '#1E2421',
+            ink: '#1A1B1E',
             line: '#E6E4DD',
-            amberwarm: '#C88A36',
-            terracotta: '#C2594B',
+            gold: '#B89F72',
+            amberwarm: '#C58938',
+            terracotta: '#BE5648',
           }
         }
       }
@@ -51,20 +52,19 @@
   <style>
     body {
       background-color: #F7F6F2;
-      color: #1E2421;
+      color: #1A1B1E;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior-y: none;
     }
 
-    /* Tabellarische Ziffern für ruhige Ausrichtung aller Geldbeträge */
     .num {
       font-variant-numeric: tabular-nums;
     }
 
     .bar-fill {
-      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
     }
 
     .no-scrollbar::-webkit-scrollbar {
@@ -92,7 +92,7 @@
     }
 
     @keyframes fadeSoft {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(3px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .animate-fade {
@@ -105,29 +105,43 @@
   <!-- Dezenter Toast-Hinweis -->
   <div id="toast-wrap" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-sm flex flex-col gap-2"></div>
 
-  <!-- Minimalistischer Header: ‹ Dez 2026 › links | ☁️ Sync rechts -->
-  <header class="sticky top-0 z-30 bg-[#F7F6F2]/92 backdrop-blur-md border-b border-line pt-safe">
-    <div class="max-w-xl mx-auto px-4 py-2.5 flex items-center justify-between">
-      <!-- Monatswechsler -->
-      <div class="inline-flex items-center bg-white border border-line rounded-full px-1 py-1 shadow-2xs">
-        <button onclick="stepMonth(-1)" aria-label="Vorheriger Monat"
-          class="w-7 h-7 rounded-full hover:bg-paper active:scale-95 flex items-center justify-center text-slate-600 font-semibold text-sm transition">
-          ‹
+  <!-- Minimalistischer Header: Architektonisches Signet + Monatswechsler links | Sync rechts -->
+  <header class="sticky top-0 z-30 bg-[#F7F6F2]/92 backdrop-blur-md border-b border-line/80 pt-safe">
+    <div class="max-w-xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <!-- Feinliniensignet (W&M Balanced Ledger Monogramm) -->
+        <button onclick="switchView('budget')" aria-label="Startseite"
+          class="w-9 h-9 rounded-xl bg-ink flex items-center justify-center shadow-2xs active:scale-95 transition flex-shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="14.5" stroke="#F7F6F2" stroke-width="1.35" stroke-opacity="0.88" />
+            <path d="M11.5 15.2L15.8 25.5L20 16.8L24.2 25.5L28.5 15.2" stroke="#F7F6F2" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            <line x1="9.5" y1="20" x2="30.5" y2="20" stroke="#B89F72" stroke-width="1.25" stroke-linecap="round" />
+          </svg>
         </button>
-        <button onclick="openMonthPicker()" id="header-month-label"
-          class="px-3 text-xs sm:text-sm font-bold tracking-tight text-ink hover:text-sage-600 transition">
-          Dez 2026
-        </button>
-        <button onclick="stepMonth(1)" aria-label="Nächster Monat"
-          class="w-7 h-7 rounded-full hover:bg-paper active:scale-95 flex items-center justify-center text-slate-600 font-semibold text-sm transition">
-          ›
-        </button>
+
+        <!-- Monatswechsler -->
+        <div class="inline-flex items-center bg-white border border-line rounded-full px-1 py-0.5">
+          <button onclick="stepMonth(-1)" aria-label="Vorheriger Monat"
+            class="w-7 h-7 rounded-full hover:bg-paper active:scale-95 flex items-center justify-center text-slate-500 font-medium text-sm transition">
+            ‹
+          </button>
+          <button onclick="openMonthPicker()" id="header-month-label"
+            class="px-2.5 text-xs sm:text-sm font-semibold tracking-tight text-ink hover:text-sage-600 transition">
+            Dez 2026
+          </button>
+          <button onclick="stepMonth(1)" aria-label="Nächster Monat"
+            class="w-7 h-7 rounded-full hover:bg-paper active:scale-95 flex items-center justify-center text-slate-500 font-medium text-sm transition">
+            ›
+          </button>
+        </div>
       </div>
 
       <!-- Dezenter Sync-Button -->
       <button onclick="triggerIcloudSync()"
-        class="inline-flex items-center gap-1.5 bg-white hover:bg-sage-50 active:scale-95 border border-line rounded-full px-3.5 py-1.5 text-xs font-semibold text-sage-600 shadow-2xs transition">
-        <span>☁️</span>
+        class="inline-flex items-center gap-1.5 bg-white hover:bg-sage-50 active:scale-95 border border-line rounded-full px-3.5 py-1.5 text-xs font-medium text-ink transition">
+        <svg class="w-3.5 h-3.5 text-sage-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+        </svg>
         <span>Sync</span>
       </button>
     </div>
@@ -137,46 +151,46 @@
   <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-4 pb-28">
 
     <!-- ==================== TAB 1: BUDGET ==================== -->
-    <section id="view-budget" class="space-y-5 animate-fade">
+    <section id="view-budget" class="space-y-6 animate-fade">
 
-      <!-- Minimalistische Hero-Karte -->
-      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-line shadow-2xs">
+      <!-- Ruhige Hero-Karte -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-line">
         <div class="flex items-start justify-between gap-2">
           <div>
-            <p class="text-xs font-medium text-slate-500">Verfügbares Restbudget</p>
-            <div id="hero-rest" class="num text-3xl sm:text-4xl font-bold tracking-tight text-sage-600 mt-1">
+            <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Verfügbares Restbudget</p>
+            <div id="hero-rest" class="num text-3xl sm:text-4xl font-semibold tracking-tight text-ink mt-1">
               2.510,43 €
             </div>
           </div>
-          <span id="hero-pill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sage-100 text-sage-700">
+          <span id="hero-pill" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-sage-100 text-sage-700">
             Im Plan
           </span>
         </div>
 
         <!-- Schlanker Gesamt-Fortschrittsbalken -->
         <div class="mt-5">
-          <div class="flex justify-between text-[11px] font-medium text-slate-500 mb-1.5 num">
-            <span>Ausgegeben: <strong id="hero-spent" class="text-ink font-semibold">2.925,47 €</strong></span>
-            <span>von <strong id="hero-income-inline" class="text-ink font-semibold">5.435,90 €</strong> (<span id="hero-pct">53,8 %</span>)</span>
+          <div class="flex justify-between text-[11px] text-slate-500 mb-1.5 num">
+            <span>Ausgegeben: <strong id="hero-spent" class="text-ink font-medium">2.925,47 €</strong></span>
+            <span>von <strong id="hero-income-inline" class="text-ink font-medium">5.435,90 €</strong> (<span id="hero-pct">53,8 %</span>)</span>
           </div>
-          <div class="w-full h-2 bg-sage-100 rounded-full overflow-hidden">
+          <div class="w-full h-1.5 bg-paper rounded-full overflow-hidden">
             <div id="hero-bar" class="bar-fill h-full rounded-full bg-sage-600" style="width: 53.8%"></div>
           </div>
         </div>
 
-        <!-- 3 kompakte Kennzahlen darunter -->
-        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-line/80">
+        <!-- 3 kompakte Kennzahlen -->
+        <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-line/70">
           <div>
-            <p class="text-[11px] text-slate-400 font-medium">Einnahmen</p>
-            <p id="hero-kpi-income" class="num text-xs sm:text-sm font-semibold text-ink mt-0.5">5.435,90 €</p>
+            <p class="text-[11px] text-slate-400">Einnahmen</p>
+            <p id="hero-kpi-income" class="num text-xs sm:text-sm font-medium text-ink mt-0.5">5.435,90 €</p>
           </div>
           <div class="text-center">
-            <p class="text-[11px] text-slate-400 font-medium">Fixkosten</p>
-            <p id="hero-kpi-fixed" class="num text-xs sm:text-sm font-semibold text-ink mt-0.5">2.925,47 €</p>
+            <p class="text-[11px] text-slate-400">Fixkosten</p>
+            <p id="hero-kpi-fixed" class="num text-xs sm:text-sm font-medium text-ink mt-0.5">2.925,47 €</p>
           </div>
           <div class="text-right">
-            <p class="text-[11px] text-slate-400 font-medium">Tages-Limit</p>
-            <p id="hero-kpi-daily" class="num text-xs sm:text-sm font-semibold text-sage-600 mt-0.5">83,68 € / T.</p>
+            <p class="text-[11px] text-slate-400">Tages-Limit</p>
+            <p id="hero-kpi-daily" class="num text-xs sm:text-sm font-medium text-sage-600 mt-0.5">83,68 € / T.</p>
           </div>
         </div>
       </div>
@@ -184,21 +198,31 @@
       <!-- Abschnitt: Die 10 laufenden Kategorien -->
       <div class="space-y-2.5">
         <div class="flex items-center justify-between px-1">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Laufende Kategorien (10)</h2>
-          <span id="var-summary-label" class="num text-xs font-semibold text-slate-600">0,00 € / 2.510,43 €</span>
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Laufende Kategorien (10)</h2>
+          <span id="var-summary-label" class="num text-xs font-medium text-slate-500">0,00 € / 2.510,43 €</span>
         </div>
 
-        <div id="regular-categories-list" class="space-y-2.5"></div>
+        <div id="regular-categories-list" class="space-y-2"></div>
       </div>
 
       <!-- Abgetrennter Sonder-Topf (+1) -->
-      <div class="pt-2 space-y-2.5">
+      <div class="pt-1 space-y-2.5">
         <div class="flex items-center justify-between px-1">
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Aus Rücklagen / Sonderzahlungen</h2>
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Aus Rücklagen / Sonderzahlungen</h2>
           <span id="extra-income-pill" class="num text-[11px] font-medium text-sage-600">Sonder-Ein: 0,00 €</span>
         </div>
 
         <div id="special-category-container"></div>
+      </div>
+
+      <!-- Letzte Buchungen (kompakt & direkt bearbeitbar) -->
+      <div class="pt-1 space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Letzte Buchungen</h2>
+          <span id="recent-tx-count" class="num text-[11px] text-slate-400">0 Einträge</span>
+        </div>
+
+        <div id="recent-transactions-card" class="bg-white rounded-2xl px-4 py-1 border border-line divide-y divide-line/60"></div>
       </div>
 
     </section>
@@ -207,13 +231,13 @@
     <section id="view-fixed" class="hidden space-y-5 animate-fade">
 
       <!-- Einnahmen -->
-      <div class="bg-white rounded-3xl p-5 border border-line shadow-2xs">
+      <div class="bg-white rounded-3xl p-5 border border-line">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h2 class="text-sm font-bold text-ink">Einnahmen</h2>
+            <h2 class="text-sm font-semibold text-ink">Einnahmen</h2>
             <p class="text-xs text-slate-400">Reguläre Basis + Sonderzahlungen</p>
           </div>
-          <span id="tab-fixed-income-sum" class="num text-sm font-bold text-sage-600">5.435,90 €</span>
+          <span id="tab-fixed-income-sum" class="num text-sm font-semibold text-sage-600">5.435,90 €</span>
         </div>
 
         <div id="reg-income-rows" class="divide-y divide-line/70"></div>
@@ -222,7 +246,7 @@
         <div class="mt-3 pt-3 border-t border-line">
           <div class="flex items-center justify-between mb-1.5">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sonder-Einnahmen</span>
-            <span id="tab-extra-income-sum" class="num text-xs font-semibold text-sage-600">0,00 €</span>
+            <span id="tab-extra-income-sum" class="num text-xs font-medium text-sage-600">0,00 €</span>
           </div>
           <div id="extra-income-rows" class="divide-y divide-line/70"></div>
 
@@ -230,9 +254,9 @@
             <input type="text" id="extra-inc-title" placeholder="z. B. WAK Sustainability" required
               class="flex-1 bg-paper border border-line rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-sage-600" />
             <input type="text" id="extra-inc-val" placeholder="Betrag €" inputmode="decimal" required
-              class="num w-24 bg-paper border border-line rounded-xl px-2.5 py-2 text-xs font-semibold text-right focus:outline-none focus:border-sage-600" />
+              class="num w-24 bg-paper border border-line rounded-xl px-2.5 py-2 text-xs font-medium text-right focus:outline-none focus:border-sage-600" />
             <button type="submit"
-              class="bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition active:scale-95">
+              class="bg-ink hover:bg-slate-800 text-white text-xs font-medium px-3.5 py-2 rounded-xl transition active:scale-95">
               +
             </button>
           </form>
@@ -240,25 +264,25 @@
       </div>
 
       <!-- Fixkosten (26 Posten) -->
-      <div class="bg-white rounded-3xl p-5 border border-line shadow-2xs">
+      <div class="bg-white rounded-3xl p-5 border border-line">
         <div class="flex items-center justify-between mb-2">
           <div>
-            <h2 class="text-sm font-bold text-ink">Monatliche Fixkosten (26)</h2>
+            <h2 class="text-sm font-semibold text-ink">Monatliche Fixkosten (26)</h2>
             <p class="text-xs text-slate-400">Abhaken, sobald abgebucht</p>
           </div>
-          <span id="tab-fixed-expense-sum" class="num text-sm font-bold text-ink">2.925,47 €</span>
+          <span id="tab-fixed-expense-sum" class="num text-sm font-semibold text-ink">2.925,47 €</span>
         </div>
 
         <div class="flex items-center justify-between bg-paper rounded-2xl px-3.5 py-2.5 mb-4 text-xs border border-line/60 num">
-          <span class="text-slate-500">Abgebucht: <strong id="fixed-paid-label" class="text-sage-600">0,00 €</strong></span>
-          <span class="text-slate-500">Offen: <strong id="fixed-open-label" class="text-ink">2.925,47 €</strong></span>
+          <span class="text-slate-500">Abgebucht: <strong id="fixed-paid-label" class="text-sage-600 font-medium">0,00 €</strong></span>
+          <span class="text-slate-500">Offen: <strong id="fixed-open-label" class="text-ink font-medium">2.925,47 €</strong></span>
         </div>
 
         <!-- Bank99 -->
         <div class="mb-5">
           <div class="flex items-center justify-between pb-1.5 mb-1 border-b border-line">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bank99 (24 Posten)</span>
-            <span id="b99-sum-label" class="num text-xs font-semibold text-ink">2.739,47 €</span>
+            <span id="b99-sum-label" class="num text-xs font-medium text-ink">2.739,47 €</span>
           </div>
           <div id="b99-rows" class="divide-y divide-line/60"></div>
         </div>
@@ -267,7 +291,7 @@
         <div>
           <div class="flex items-center justify-between pb-1.5 mb-1 border-b border-line">
             <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Postbank (2 Posten)</span>
-            <span id="pb-sum-label" class="num text-xs font-semibold text-ink">186,00 €</span>
+            <span id="pb-sum-label" class="num text-xs font-medium text-ink">186,00 €</span>
           </div>
           <div id="pb-rows" class="divide-y divide-line/60"></div>
         </div>
@@ -283,8 +307,8 @@
             <option value="Postbank">PB</option>
           </select>
           <input type="text" id="new-fix-val" placeholder="€" inputmode="decimal" required
-            class="num col-span-2 bg-paper border border-line rounded-xl px-2 py-2 text-xs text-right font-semibold" />
-          <button type="submit" class="col-span-1 bg-sage-600 text-white rounded-xl text-xs font-bold">+</button>
+            class="num col-span-2 bg-paper border border-line rounded-xl px-2 py-2 text-xs text-right font-medium" />
+          <button type="submit" class="col-span-1 bg-ink text-white rounded-xl text-xs font-medium">+</button>
         </form>
       </div>
 
@@ -294,28 +318,30 @@
     <section id="view-sync" class="hidden space-y-4 animate-fade">
 
       <!-- 1-Tap iCloud Kurzbefehl Sync -->
-      <div class="bg-white rounded-3xl p-5 border border-line shadow-2xs space-y-3.5">
+      <div class="bg-white rounded-3xl p-5 border border-line space-y-3.5">
         <div>
-          <h2 class="text-sm font-bold text-ink">☁️ iCloud Kurzbefehl-Sync</h2>
+          <h2 class="text-sm font-semibold text-ink">iCloud Kurzbefehl-Sync</h2>
           <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
             Synchronisiert neue Buchungen über eure geteilte iCloud-CSV-Datei – ohne Drittanbieter.
           </p>
         </div>
 
         <button onclick="triggerIcloudSync()"
-          class="w-full py-3 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-semibold text-sm transition flex items-center justify-center gap-2">
-          <span>☁️</span>
+          class="w-full py-3 px-4 rounded-2xl bg-ink hover:bg-slate-800 active:scale-[0.99] text-white font-medium text-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
           <span>Jetzt über iCloud synchronisieren</span>
         </button>
 
         <div class="flex items-center justify-between gap-2 bg-paper rounded-2xl px-3.5 py-2.5 border border-line/70">
           <label for="shortcut-name-field" class="text-xs text-slate-500">Kurzbefehl-Name</label>
           <input type="text" id="shortcut-name-field" value="Haushaltsbudget Sync" onchange="updateShortcutName(this.value)"
-            class="w-44 text-right bg-white border border-line rounded-xl px-2.5 py-1 text-xs font-semibold text-ink focus:outline-none focus:border-sage-600" />
+            class="w-44 text-right bg-white border border-line rounded-xl px-2.5 py-1 text-xs font-medium text-ink focus:outline-none focus:border-sage-600" />
         </div>
 
         <details class="bg-paper rounded-2xl p-3.5 border border-line/70 text-xs text-slate-600">
-          <summary class="font-semibold text-ink cursor-pointer select-none">
+          <summary class="font-medium text-ink cursor-pointer select-none">
             Einrichtung des iOS-Kurzbefehls (2 Min.)
           </summary>
           <ol class="list-decimal list-inside space-y-1.5 mt-2.5 text-[11px] leading-relaxed">
@@ -323,49 +349,48 @@
             <li>In <strong>Kurzbefehle</strong> einen neuen Kurzbefehl namens <strong id="shortcut-name-hint">Haushaltsbudget Sync</strong> anlegen.</li>
             <li>Aktion <strong>„Text an Datei anhängen“</strong>: Eingabe = <em>Kurzbefehleingabe</em>, Pfad = <code class="bg-white px-1 rounded">Haushaltsbudget/haushaltsbudget.csv</code>.</li>
             <li>Aktion <strong>„Datei abrufen“</strong> (<code class="bg-white px-1 rounded">Haushaltsbudget/haushaltsbudget.csv</code>) → <strong>„Text URL-codieren“</strong>.</li>
-            <li>Aktion <strong>„URLs öffnen“</strong>: eure GitHub-URL + <code class="bg-white px-1 rounded">?sync_import=[Codierter Text]</code>. Mit Marina teilen!</li>
+            <li>Aktion <strong>„URLs öffnen“</strong>: <code class="bg-white px-1 rounded">https://drwkisling.github.io/Budget_app_2026_kisling/?sync_import=[Codierter Text]</code>. Mit Marina teilen!</li>
           </ol>
         </details>
       </div>
 
       <!-- Excel (.xlsx) & iCloud CSV Datei -->
-      <div class="bg-white rounded-3xl p-5 border border-line shadow-2xs space-y-3">
+      <div class="bg-white rounded-3xl p-5 border border-line space-y-3">
         <div>
-          <h2 class="text-sm font-bold text-ink">📊 Excel & iCloud-Datei</h2>
+          <h2 class="text-sm font-semibold text-ink">Excel & iCloud-Datei</h2>
           <p class="text-xs text-slate-500 mt-0.5">
             Mehrseitige Excel-Arbeitsmappe (.xlsx) oder CSV-Austausch über iCloud Drive.
           </p>
         </div>
 
         <button onclick="exportExcelFile()"
-          class="w-full py-3 px-4 rounded-2xl bg-ink hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm transition flex items-center justify-center gap-2">
-          <span>📗</span>
+          class="w-full py-3 px-4 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-medium text-sm transition flex items-center justify-center gap-2">
           <span>Excel-Arbeitsmappe (.xlsx) exportieren</span>
         </button>
 
         <div class="grid grid-cols-2 gap-2.5">
           <button onclick="exportCsvFile()"
-            class="py-2.5 px-3 rounded-2xl bg-sage-100 hover:bg-sage-200 text-sage-700 font-semibold text-xs transition active:scale-95">
-            ⬆️ CSV speichern
+            class="py-2.5 px-3 rounded-2xl bg-paper hover:bg-slate-100 border border-line text-ink font-medium text-xs transition active:scale-95">
+            CSV speichern
           </button>
-          <label class="py-2.5 px-3 rounded-2xl bg-paper hover:bg-slate-100 border border-line text-ink font-semibold text-xs text-center cursor-pointer transition active:scale-95">
-            ⬇️ CSV / Backup laden
+          <label class="py-2.5 px-3 rounded-2xl bg-paper hover:bg-slate-100 border border-line text-ink font-medium text-xs text-center cursor-pointer transition active:scale-95">
+            CSV / Backup laden
             <input type="file" accept=".csv,.txt,.json" onchange="handleFileImport(event)" class="hidden" />
           </label>
         </div>
       </div>
 
       <!-- Apple Notes Import / Export & GBP Kurs -->
-      <div class="bg-white rounded-3xl p-5 border border-line shadow-2xs space-y-3">
+      <div class="bg-white rounded-3xl p-5 border border-line space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold text-ink">📝 Apple Notes & Währung</h2>
+            <h2 class="text-sm font-semibold text-ink">Apple Notes & Währung</h2>
             <p class="text-xs text-slate-400">Checklisten importieren oder kopieren</p>
           </div>
           <div class="flex items-center gap-1 bg-paper border border-line rounded-xl px-2.5 py-1 text-xs">
             <span class="text-slate-500">1 £ =</span>
             <input type="text" id="gbp-rate-field" value="1,18" onchange="saveGbpRate(this.value)" inputmode="decimal"
-              class="num w-11 text-center bg-white border border-line rounded-lg font-bold text-ink" />
+              class="num w-11 text-center bg-white border border-line rounded-lg font-medium text-ink" />
             <span class="text-slate-500">€</span>
           </div>
         </div>
@@ -376,12 +401,12 @@
 
         <div class="grid grid-cols-2 gap-2.5">
           <button onclick="importNotes()"
-            class="py-2.5 px-3 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white font-semibold text-xs transition active:scale-95">
-            📥 Notes importieren
+            class="py-2.5 px-3 rounded-2xl bg-ink hover:bg-slate-800 text-white font-medium text-xs transition active:scale-95">
+            Notes importieren
           </button>
           <button onclick="exportNotes()"
-            class="py-2.5 px-3 rounded-2xl bg-paper hover:bg-slate-100 border border-line text-ink font-semibold text-xs transition active:scale-95">
-            📤 Als Notes kopieren
+            class="py-2.5 px-3 rounded-2xl bg-paper hover:bg-slate-100 border border-line text-ink font-medium text-xs transition active:scale-95">
+            Als Notes kopieren
           </button>
         </div>
       </div>
@@ -392,19 +417,19 @@
 
   <!-- ==================== FLOATING '+' BUTTON UNTEN RECHTS ==================== -->
   <button onclick="openEntryModal()" aria-label="Neue Buchung"
-    class="fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 w-14 h-14 rounded-full bg-sage-600 hover:bg-sage-700 active:scale-95 text-white shadow-lg shadow-sage-600/30 flex items-center justify-center transition">
-    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+    class="fixed right-5 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 w-13 h-13 w-[52px] h-[52px] rounded-full bg-ink hover:bg-slate-800 active:scale-95 text-white shadow-md flex items-center justify-center transition">
+    <svg class="w-6 h-6 text-paper" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
     </svg>
   </button>
 
   <!-- ==================== 3 AUFGERÄUMTE BOTTOM-TABS ==================== -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-md border-t border-line pb-safe">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/92 backdrop-blur-md border-t border-line/80 pb-safe">
     <div class="max-w-xl mx-auto px-4 pt-1.5 flex items-center justify-around">
 
       <button onclick="switchView('budget')" data-view="budget"
-        class="tab-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-sage-600 font-semibold transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        class="tab-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-ink font-semibold transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
         <span class="text-[11px]">Budget</span>
@@ -412,7 +437,7 @@
 
       <button onclick="switchView('fixed')" data-view="fixed"
         class="tab-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-slate-400 font-medium transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
         </svg>
         <span class="text-[11px]">Fix & Einkommen</span>
@@ -420,7 +445,7 @@
 
       <button onclick="switchView('sync')" data-view="sync"
         class="tab-btn flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl text-slate-400 font-medium transition">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
         </svg>
         <span class="text-[11px]">iCloud & Excel</span>
@@ -430,11 +455,11 @@
   </nav>
 
   <!-- ==================== BOTTOM SHEET MODAL: NEUE BUCHUNG ==================== -->
-  <div id="entry-modal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="entry-modal" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-sheet max-h-[92vh] overflow-y-auto pb-safe">
       <div class="flex items-center justify-between pb-3 border-b border-line">
-        <h3 id="entry-modal-heading" class="text-base font-bold text-ink">Neue Buchung</h3>
-        <button onclick="closeEntryModal()" class="w-8 h-8 rounded-full bg-paper text-slate-500 font-bold hover:text-ink">✕</button>
+        <h3 id="entry-modal-heading" class="text-sm font-semibold text-ink">Neue Buchung</h3>
+        <button onclick="closeEntryModal()" class="w-8 h-8 rounded-full bg-paper text-slate-500 font-medium hover:text-ink">✕</button>
       </div>
 
       <form onsubmit="submitEntryForm(event)" class="space-y-4 mt-4">
@@ -443,19 +468,19 @@
         <!-- Betrag + EUR / GBP Umschalter -->
         <div class="grid grid-cols-12 gap-2.5">
           <div class="col-span-7">
-            <label for="entry-amount" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Betrag</label>
+            <label for="entry-amount" class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Betrag</label>
             <input type="text" id="entry-amount" inputmode="decimal" placeholder="0,00" required
-              class="num w-full bg-paper border border-line rounded-2xl px-3.5 py-2.5 text-xl font-bold text-ink focus:outline-none focus:border-sage-600" />
+              class="num w-full bg-paper border border-line rounded-2xl px-3.5 py-2.5 text-xl font-semibold text-ink focus:outline-none focus:border-ink" />
           </div>
           <div class="col-span-5">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Währung</label>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Währung</label>
             <div class="grid grid-cols-2 gap-1 bg-paper p-1 rounded-2xl border border-line h-[48px]">
               <button type="button" id="cur-btn-EUR" onclick="setEntryCurrency('EUR')"
-                class="rounded-xl font-bold text-xs bg-sage-600 text-white transition">
+                class="rounded-xl font-semibold text-xs bg-ink text-white transition">
                 EUR €
               </button>
               <button type="button" id="cur-btn-GBP" onclick="setEntryCurrency('GBP')"
-                class="rounded-xl font-bold text-xs text-slate-600 transition">
+                class="rounded-xl font-semibold text-xs text-slate-600 transition">
                 GBP £
               </button>
             </div>
@@ -464,46 +489,46 @@
 
         <!-- Kategorie-Pills (10 + 1) -->
         <div>
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Kategorie</label>
+          <label class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Kategorie</label>
           <div id="entry-cat-pills" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <!-- Quick-Chips passend zur gewählten Kategorie -->
         <div>
-          <label for="entry-note" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Notiz & Schnellwahl</label>
+          <label for="entry-note" class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Notiz & Schnellwahl</label>
           <div id="entry-quick-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar mb-2"></div>
           <input type="text" id="entry-note" placeholder="Beschreibung (z. B. BILLA, Kaffee...)" required
-            class="w-full bg-paper border border-line rounded-2xl px-3.5 py-2.5 text-sm font-medium text-ink focus:outline-none focus:border-sage-600" />
+            class="w-full bg-paper border border-line rounded-2xl px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-ink" />
         </div>
 
         <!-- Person (W / M optional) & Datum -->
         <div class="grid grid-cols-12 gap-2.5 items-end">
           <div class="col-span-7">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Person (optional)</label>
+            <label class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Person (optional)</label>
             <div class="grid grid-cols-3 gap-1 bg-paper p-1 rounded-2xl border border-line">
               <button type="button" id="pers-btn-G" onclick="setEntryPerson('G')"
-                class="py-1.5 rounded-xl text-xs font-semibold bg-white text-ink shadow-2xs transition">
+                class="py-1.5 rounded-xl text-xs font-medium bg-white text-ink shadow-2xs transition">
                 Alle
               </button>
               <button type="button" id="pers-btn-W" onclick="setEntryPerson('W')"
-                class="py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition">
-                W 🐆
+                class="py-1.5 rounded-xl text-xs font-medium text-slate-500 transition">
+                W
               </button>
               <button type="button" id="pers-btn-M" onclick="setEntryPerson('M')"
-                class="py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition">
-                M 🐼
+                class="py-1.5 rounded-xl text-xs font-medium text-slate-500 transition">
+                M
               </button>
             </div>
           </div>
           <div class="col-span-5">
-            <label for="entry-date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Datum</label>
+            <label for="entry-date" class="block text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-1.5">Datum</label>
             <input type="date" id="entry-date" required
-              class="w-full bg-paper border border-line rounded-2xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-sage-600" />
+              class="w-full bg-paper border border-line rounded-2xl px-2.5 py-2 text-xs font-medium text-ink focus:outline-none focus:border-ink" />
           </div>
         </div>
 
         <button type="submit"
-          class="w-full py-3.5 rounded-2xl bg-sage-600 hover:bg-sage-700 active:scale-[0.99] text-white font-bold text-sm transition">
+          class="w-full py-3.5 rounded-2xl bg-ink hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm transition">
           Speichern
         </button>
       </form>
@@ -511,19 +536,19 @@
   </div>
 
   <!-- ==================== MODAL: MONAT WÄHLEN / NEU ANLEGEN ==================== -->
-  <div id="month-modal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="month-modal" class="hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl animate-fade space-y-4">
       <div class="flex items-center justify-between pb-2 border-b border-line">
-        <h3 class="text-sm font-bold text-ink">Monat wählen</h3>
-        <button onclick="closeMonthPicker()" class="w-7 h-7 rounded-full bg-paper text-slate-500 font-bold">✕</button>
+        <h3 class="text-sm font-semibold text-ink">Monat wählen</h3>
+        <button onclick="closeMonthPicker()" class="w-7 h-7 rounded-full bg-paper text-slate-500 font-medium">✕</button>
       </div>
 
       <div id="month-list-buttons" class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto"></div>
 
       <div class="pt-3 border-t border-line space-y-2">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Neuen Monat starten</p>
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Neuen Monat starten</p>
         <div class="grid grid-cols-2 gap-2">
-          <select id="add-m-select" class="bg-paper border border-line rounded-xl px-2.5 py-2 text-xs font-semibold">
+          <select id="add-m-select" class="bg-paper border border-line rounded-xl px-2.5 py-2 text-xs font-medium">
             <option value="01|Jän|Jänner">Jänner</option>
             <option value="02|Feb|Februar">Februar</option>
             <option value="03|Mär|März">März</option>
@@ -537,14 +562,14 @@
             <option value="11|Nov|November">November</option>
             <option value="12|Dez|Dezember">Dezember</option>
           </select>
-          <select id="add-y-select" class="bg-paper border border-line rounded-xl px-2.5 py-2 text-xs font-semibold">
+          <select id="add-y-select" class="bg-paper border border-line rounded-xl px-2.5 py-2 text-xs font-medium">
             <option value="2026">2026</option>
             <option value="2027" selected>2027</option>
             <option value="2028">2028</option>
           </select>
         </div>
         <button onclick="createAndOpenMonth()"
-          class="w-full py-2.5 rounded-2xl bg-sage-600 hover:bg-sage-700 text-white font-semibold text-xs transition">
+          class="w-full py-2.5 rounded-2xl bg-ink hover:bg-slate-800 text-white font-medium text-xs transition">
           + Monat anlegen
         </button>
       </div>
@@ -553,34 +578,87 @@
 
   <!-- ==================== JAVASCRIPT ==================== -->
   <script>
-    const STORAGE_KEY = 'haushaltsbudget_minimal_v3';
+    const STORAGE_KEY = 'haushaltsbudget_minimal_v4';
+
+    // 0. DYNAMISCHE GENERIERUNG DES HOCHAUFLÖSENDEN iOS APPLE-TOUCH-ICONS (180x180 PNG)
+    function generateLuxuryAppIcons() {
+      try {
+        const size = 180;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        // Tiefes Obsidian als ruhiger Hintergrund (iOS rundet die Ecken automatisch)
+        ctx.fillStyle = '#1A1B1E';
+        ctx.fillRect(0, 0, size, size);
+
+        const cx = size / 2;
+        const cy = size / 2;
+
+        // Äußerer feiner Alabaster-Ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(247, 246, 242, 0.88)';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Geometrisches W&M-Monogramm
+        ctx.beginPath();
+        ctx.moveTo(57, 71);
+        ctx.lineTo(73, 111);
+        ctx.lineTo(90, 77);
+        ctx.lineTo(107, 111);
+        ctx.lineTo(123, 71);
+        ctx.strokeStyle = '#F7F6F2';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Horizontale Balance-Linie in warmem Champagner-Gold
+        ctx.beginPath();
+        ctx.moveTo(49, cy);
+        ctx.lineTo(131, cy);
+        ctx.strokeStyle = '#B89F72';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const touchLink = document.getElementById('apple-icon-link');
+        if (touchLink) touchLink.href = pngUrl;
+      } catch (e) {
+        console.warn('Icon-Rendering Fallback aktiv', e);
+      }
+    }
 
     // 10 laufende Kategorien (Summe = 2.510,43 €) + 1 separater Sonder-Topf
     const DEFAULT_CATEGORIES = [
       {
         id: 'supermarkt',
         emoji: '🛒',
-        name: 'Supermarkt & Drogerie',
+        name: 'BILLA & BIPA (Supermarkt)',
         target: 600.00,
         isSpecial: false,
         chips: ['BILLA', 'BIPA', 'Spar', 'dm']
       },
       {
-        id: 'work_lunch_cafe',
-        emoji: '☕',
-        name: 'Work Lunch, Café & Bäckerei',
-        target: 330.00,
-        isSpecial: false,
-        subTargets: { W: 210.00, M: 120.00 },
-        chips: ['Kaffee', 'Lunch', 'Bäckerei', 'Croissant']
-      },
-      {
         id: 'restaurants_takeaway',
         emoji: '🍽️',
-        name: 'Restaurants & Take Away',
-        target: 282.05,
+        name: 'Dining Out & Take Away',
+        target: 362.43,
         isSpecial: false,
-        chips: ['Pizza', 'Sushi', 'Abendessen', 'Take-Away']
+        chips: ['Pizza', 'Sushi', 'Abendessen', 'Take Away']
+      },
+      {
+        id: 'work_lunch_cafe',
+        emoji: '☕',
+        name: 'Work Lunch & Café',
+        target: 250.00,
+        isSpecial: false,
+        chips: ['Kaffee', 'Lunch', 'Bäckerei', 'Croissant']
       },
       {
         id: 'wilfried_personal',
@@ -601,7 +679,7 @@
       {
         id: 'marina_sport',
         emoji: '🎾',
-        name: 'Marina Sport',
+        name: 'Marina Sport (Tennis)',
         target: 110.00,
         isSpecial: false,
         chips: ['Tennis', 'Sportkleidung', 'Schuhe']
@@ -609,82 +687,82 @@
       {
         id: 'misha_alltag',
         emoji: '🧸',
-        name: 'Misha Alltag & Kurse',
+        name: 'Misha Personal',
         target: 200.00,
         isSpecial: false,
-        chips: ['Tennis', 'Schach', 'Kleidung', 'Eis/Kino']
+        chips: ['Tennis', 'Schach', 'Kleidung', 'Kino']
       },
       {
         id: 'haushalt_services',
         emoji: '🏠',
-        name: 'Haushalt & Services',
-        target: 398.38,
+        name: 'Other Expenses & Haushalt',
+        target: 398.00,
         isSpecial: false,
         chips: ['Reinigungskraft', 'Babysitter', 'Friseur', 'Haushalt']
       },
       {
+        id: 'gesundheit_laufend',
+        emoji: '🩺',
+        name: 'Therapy & Apotheke',
+        target: 100.00,
+        isSpecial: false,
+        chips: ['Apotheke', 'Therapie', 'Arzt']
+      },
+      {
         id: 'mobilitaet',
         emoji: '⛽',
-        name: 'Mobilität Alltag',
+        name: 'Transport (Tanken & ÖPNV)',
         target: 90.00,
         isSpecial: false,
         chips: ['Tanken', 'ÖPNV', 'Taxi']
       },
       {
-        id: 'gesundheit_laufend',
-        emoji: '🩺',
-        name: 'Gesundheit & Therapie (laufend)',
-        target: 100.00,
-        isSpecial: false,
-        chips: ['Apotheke', 'Arzt']
-      },
-      {
         id: 'sonder_einmal',
-        emoji: '✈️🎁',
+        emoji: '✈️',
         name: 'Sonder & Einmal',
-        subtitle: 'Reisen, Geschenke, Brille, Kfz-Service, Therapie-Blöcke',
+        subtitle: 'Reisen, Geschenke, Brille, Kfz-Service',
         target: 0,
         isSpecial: true,
-        chips: ['Reise / Hotel', 'Geschenk', 'Brille', 'Kfz-Service', 'Therapie']
+        chips: ['Reise / Hotel', 'Geschenk', 'Brille', 'Kfz-Service']
       }
     ];
 
     // Reguläre Monatseinnahmen (5.435,90 €)
     const DEFAULT_REGULAR_INCOMES = [
-      { id: 'inc_da', name: 'DA Gehalt (Wilfried)', amount: 2800.00 },
+      { id: 'inc_da', name: 'DA (Diplomatische Akademie)', amount: 2800.00 },
       { id: 'inc_ams', name: 'AMS Bezug (Marina)', amount: 1917.00 },
       { id: 'inc_vater', name: 'Vater (Wulf Kisling)', amount: 500.00 },
-      { id: 'inc_fbh', name: 'Familienbeihilfe (Kindergeld)', amount: 218.90 }
+      { id: 'inc_fbh', name: 'Kindergeld (Familienbeihilfe)', amount: 218.90 }
     ];
 
     // Alle 26 monatlichen Fixkosten (2.925,47 €)
     const DEFAULT_FIXED_EXPENSES = [
-      { id: 'fix_01', day: '01.', name: '🏠 Miete', bank: 'Bank99', amount: 1155.00, paid: false },
-      { id: 'fix_02', day: '01.', name: '☁️ Apple (1) WAK (1TB)', bank: 'Bank99', amount: 9.99, paid: false },
-      { id: 'fix_03', day: '01.', name: '☁️ Apple (2) MSK', bank: 'Bank99', amount: 3.99, paid: false },
-      { id: 'fix_04', day: '01.', name: '🏍️ Brixton', bank: 'Bank99', amount: 17.00, paid: false },
-      { id: 'fix_05', day: '01.', name: '🛵 Vespa', bank: 'Bank99', amount: 40.22, paid: false },
-      { id: 'fix_06', day: '02.', name: '🚗 Muki Auto', bank: 'Bank99', amount: 115.00, paid: false },
-      { id: 'fix_07', day: '02.', name: '🏥 Merkur Misha', bank: 'Bank99', amount: 55.00, paid: false },
-      { id: 'fix_08', day: '02.', name: '🛡️ Helvetia HHV', bank: 'Bank99', amount: 19.42, paid: false },
-      { id: 'fix_09', day: '02.', name: '⚖️ ARAG RV', bank: 'Bank99', amount: 23.00, paid: false },
-      { id: 'fix_10', day: '02.', name: '📰 NYT', bank: 'Bank99', amount: 1.00, paid: false },
-      { id: 'fix_11', day: '04.', name: '🏋️ Wilfried Gym', bank: 'Bank99', amount: 109.00, paid: false },
-      { id: 'fix_12', day: '05.', name: '♣️ Wilfried Club', bank: 'Bank99', amount: 95.00, paid: false },
-      { id: 'fix_13', day: '08.', name: '📚 Schule', bank: 'Bank99', amount: 376.00, paid: false },
-      { id: 'fix_14', day: '08.', name: '🧸 Hort', bank: 'Bank99', amount: 240.00, paid: false },
-      { id: 'fix_15', day: '10.', name: '⚡ Wien Energie', bank: 'Bank99', amount: 303.00, paid: false },
-      { id: 'fix_16', day: '16.', name: '📱 T-Mobile', bank: 'Bank99', amount: 45.00, paid: false },
-      { id: 'fix_17', day: '18.', name: '📂 Dropbox WAK (Marina Karte)', bank: 'Bank99', amount: 11.99, paid: false },
-      { id: 'fix_18', day: '19.', name: '📺 ORF', bank: 'Bank99', amount: 31.00, paid: false },
-      { id: 'fix_19', day: '19.', name: '🎬 Netflix', bank: 'Bank99', amount: 13.99, paid: false },
-      { id: 'fix_20', day: '21.', name: '🔍 Google (1) WAK (Marina Karte)', bank: 'Bank99', amount: 1.99, paid: false },
-      { id: 'fix_21', day: '21.', name: '🔍 Google (2) MSK', bank: 'Bank99', amount: 9.99, paid: false },
-      { id: 'fix_22', day: '25.', name: '🌐 Magenta MSK', bank: 'Bank99', amount: 23.90, paid: false },
-      { id: 'fix_23', day: '25.', name: '🌐 Magenta WAK', bank: 'Bank99', amount: 22.00, paid: false },
-      { id: 'fix_24', day: '31.', name: '🎵 Spotify (Marina Karte)', bank: 'Bank99', amount: 16.99, paid: false },
-      { id: 'fix_25', day: '01.', name: '🛡️ Zürich Lebensversicherung PB', bank: 'Postbank', amount: 50.00, paid: false },
-      { id: 'fix_26', day: '15.', name: '📑 LPV Lebensversicherung PB', bank: 'Postbank', amount: 136.00, paid: false }
+      { id: 'fix_01', day: '01.', name: 'Miete', bank: 'Bank99', amount: 1155.00, paid: false },
+      { id: 'fix_02', day: '01.', name: 'Apple iCloud+ WAK (1 TB)', bank: 'Bank99', amount: 9.99, paid: false },
+      { id: 'fix_03', day: '01.', name: 'Apple iCloud+ MSK', bank: 'Bank99', amount: 3.99, paid: false },
+      { id: 'fix_04', day: '01.', name: 'Brixton', bank: 'Bank99', amount: 17.00, paid: false },
+      { id: 'fix_05', day: '01.', name: 'Vespa', bank: 'Bank99', amount: 40.22, paid: false },
+      { id: 'fix_06', day: '02.', name: 'Muki Auto Versicherung', bank: 'Bank99', amount: 115.00, paid: false },
+      { id: 'fix_07', day: '02.', name: 'Merkur Krankenversicherung Misha', bank: 'Bank99', amount: 55.00, paid: false },
+      { id: 'fix_08', day: '02.', name: 'Helvetia Haushaltsversicherung', bank: 'Bank99', amount: 19.42, paid: false },
+      { id: 'fix_09', day: '02.', name: 'ARAG Rechtsschutz', bank: 'Bank99', amount: 23.00, paid: false },
+      { id: 'fix_10', day: '02.', name: 'New York Times', bank: 'Bank99', amount: 1.00, paid: false },
+      { id: 'fix_11', day: '04.', name: 'Wilfried Gym', bank: 'Bank99', amount: 109.00, paid: false },
+      { id: 'fix_12', day: '05.', name: 'Wilfried Club', bank: 'Bank99', amount: 95.00, paid: false },
+      { id: 'fix_13', day: '08.', name: 'Schule (Misha)', bank: 'Bank99', amount: 376.00, paid: false },
+      { id: 'fix_14', day: '08.', name: 'Hort (Misha)', bank: 'Bank99', amount: 240.00, paid: false },
+      { id: 'fix_15', day: '10.', name: 'Wien Energie', bank: 'Bank99', amount: 303.00, paid: false },
+      { id: 'fix_16', day: '16.', name: 'T-Mobile', bank: 'Bank99', amount: 45.00, paid: false },
+      { id: 'fix_17', day: '18.', name: 'Dropbox WAK (Marina Karte)', bank: 'Bank99', amount: 11.99, paid: false },
+      { id: 'fix_18', day: '19.', name: 'ORF-Beitrag', bank: 'Bank99', amount: 31.00, paid: false },
+      { id: 'fix_19', day: '19.', name: 'Netflix', bank: 'Bank99', amount: 13.99, paid: false },
+      { id: 'fix_20', day: '21.', name: 'Google One WAK (Marina Karte)', bank: 'Bank99', amount: 1.99, paid: false },
+      { id: 'fix_21', day: '21.', name: 'Google One MSK', bank: 'Bank99', amount: 9.99, paid: false },
+      { id: 'fix_22', day: '25.', name: 'Magenta MSK', bank: 'Bank99', amount: 23.90, paid: false },
+      { id: 'fix_23', day: '25.', name: 'Magenta WAK', bank: 'Bank99', amount: 22.00, paid: false },
+      { id: 'fix_24', day: '31.', name: 'Spotify (Marina Karte)', bank: 'Bank99', amount: 16.99, paid: false },
+      { id: 'fix_25', day: '01.', name: 'Zürich Lebensversicherung (Postbank)', bank: 'Postbank', amount: 50.00, paid: false },
+      { id: 'fix_26', day: '15.', name: 'LPV Lebensversicherung (Postbank)', bank: 'Postbank', amount: 136.00, paid: false }
     ];
 
     let state = {
@@ -825,7 +903,7 @@
     function toast(msg, type = 'ok') {
       const wrap = document.getElementById('toast-wrap');
       const el = document.createElement('div');
-      el.className = `${type === 'error' ? 'bg-terracotta' : 'bg-ink'} text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold text-center animate-fade`;
+      el.className = `${type === 'error' ? 'bg-terracotta' : 'bg-ink'} text-white px-4 py-2.5 rounded-2xl shadow-lg text-xs font-medium text-center animate-fade`;
       el.textContent = msg;
       wrap.appendChild(el);
       setTimeout(() => {
@@ -858,21 +936,12 @@
           varSpent += spent;
         }
 
-        let split = null;
-        if (c.id === 'work_lunch_cafe') {
-          split = {
-            W: txs.filter(t => t.person === 'W').reduce((a, b) => a + b.eurAmount, 0),
-            M: txs.filter(t => t.person === 'M').reduce((a, b) => a + b.eurAmount, 0)
-          };
-        }
-
         cats[c.id] = {
           spent,
           target: Number(c.target) || 0,
           rest: (Number(c.target) || 0) - spent,
           pct: c.target > 0 ? (spent / c.target) * 100 : (spent > 0 ? 100 : 0),
-          txs,
-          split
+          txs
         };
       });
 
@@ -897,13 +966,12 @@
       };
     }
 
-    // Ampel-Logik: Salbeigrün <= 85%, Bernstein > 85%, Terrakotta > 100%
     function barPalette(pct) {
       if (pct > 100) {
-        return { bar: 'bg-terracotta', text: 'text-terracotta', pill: 'bg-rose-100/80 text-terracotta' };
+        return { bar: 'bg-terracotta', text: 'text-terracotta', pill: 'bg-rose-100/70 text-terracotta' };
       }
       if (pct > 85) {
-        return { bar: 'bg-amberwarm', text: 'text-amberwarm', pill: 'bg-amber-100/80 text-amber-800' };
+        return { bar: 'bg-amberwarm', text: 'text-amberwarm', pill: 'bg-amber-100/70 text-amber-800' };
       }
       return { bar: 'bg-sage-600', text: 'text-sage-600', pill: 'bg-sage-100 text-sage-700' };
     }
@@ -915,7 +983,7 @@
       });
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.view === view;
-        btn.classList.toggle('text-sage-600', active);
+        btn.classList.toggle('text-ink', active);
         btn.classList.toggle('font-semibold', active);
         btn.classList.toggle('text-slate-400', !active);
         btn.classList.toggle('font-medium', !active);
@@ -943,8 +1011,8 @@
         const active = k === state.currentMonthKey;
         return `
           <button onclick="selectMonth('${k}')"
-            class="py-2 px-3 rounded-xl text-xs font-semibold border transition ${
-              active ? 'bg-sage-600 text-white border-sage-600' : 'bg-paper text-ink border-line hover:bg-sage-50'
+            class="py-2 px-3 rounded-xl text-xs font-medium border transition ${
+              active ? 'bg-ink text-white border-ink' : 'bg-paper text-ink border-line hover:bg-sage-50'
             }">
             ${m.fullLabel}
           </button>
@@ -999,9 +1067,9 @@
       const pal = barPalette(stats.pct);
 
       restEl.textContent = eur(stats.remaining);
-      restEl.className = `num text-3xl sm:text-4xl font-bold tracking-tight mt-1 ${stats.remaining < 0 ? 'text-terracotta' : pal.text}`;
+      restEl.className = `num text-3xl sm:text-4xl font-semibold tracking-tight mt-1 ${stats.remaining < 0 ? 'text-terracotta' : 'text-ink'}`;
 
-      pillEl.className = `text-[11px] font-semibold px-2.5 py-1 rounded-full ${pal.pill}`;
+      pillEl.className = `text-[11px] font-medium px-2.5 py-1 rounded-full ${pal.pill}`;
       pillEl.textContent = stats.pct > 100 ? 'Über Budget' : (stats.pct > 85 ? 'Knapp' : 'Im Plan');
 
       barEl.className = `bar-fill h-full rounded-full ${pal.bar}`;
@@ -1018,45 +1086,15 @@
       const dailyVal = stats.remaining > 0 ? stats.remaining / days : 0;
       const dailyEl = document.getElementById('hero-kpi-daily');
       dailyEl.textContent = stats.remaining >= 0 ? `${eur(dailyVal)} / T.` : '0,00 € / T.';
-      dailyEl.className = `num text-xs sm:text-sm font-semibold mt-0.5 ${stats.remaining < 0 ? 'text-terracotta' : 'text-sage-600'}`;
+      dailyEl.className = `num text-xs sm:text-sm font-medium mt-0.5 ${stats.remaining < 0 ? 'text-terracotta' : 'text-sage-600'}`;
 
       document.getElementById('var-summary-label').textContent = `${eur(stats.varSpent)} / ${eur(stats.varTarget)}`;
       document.getElementById('extra-income-pill').textContent = `Sonder-Ein: ${eur(stats.extIncome)}`;
 
-      // Render die 10 laufenden Kategorien
       const renderCatCard = (cat) => {
         const st = stats.cats[cat.id];
         const p = barPalette(st.pct);
         const isOpen = !!openCategories[cat.id];
-
-        // Sub-Anzeige für Work Lunch, Café & Bäckerei (W 🐆 210 € / M 🐼 120 €)
-        let subSplitHtml = '';
-        if (cat.id === 'work_lunch_cafe' && st.split) {
-          const wPct = Math.min(100, (st.split.W / 210) * 100);
-          const mPct = Math.min(100, (st.split.M / 120) * 100);
-          subSplitHtml = `
-            <div class="grid grid-cols-2 gap-3 mt-3 pt-2.5 border-t border-line/60 text-[11px]">
-              <div>
-                <div class="flex justify-between text-slate-500 mb-1 num">
-                  <span>W 🐆 (210 €)</span>
-                  <strong class="text-ink font-semibold">${numDE(st.split.W)} €</strong>
-                </div>
-                <div class="w-full h-1 bg-paper rounded-full overflow-hidden">
-                  <div class="bar-fill h-full rounded-full ${st.split.W > 210 ? 'bg-terracotta' : 'bg-sage-600'}" style="width:${wPct}%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-slate-500 mb-1 num">
-                  <span>M 🐼 (120 €)</span>
-                  <strong class="text-ink font-semibold">${numDE(st.split.M)} €</strong>
-                </div>
-                <div class="w-full h-1 bg-paper rounded-full overflow-hidden">
-                  <div class="bar-fill h-full rounded-full ${st.split.M > 120 ? 'bg-terracotta' : 'bg-sage-600'}" style="width:${mPct}%"></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }
 
         const txListHtml = st.txs.length === 0
           ? `<p class="text-xs text-slate-400 py-2 text-center">Keine Buchungen in diesem Monat</p>`
@@ -1064,12 +1102,12 @@
               <div class="flex items-center justify-between gap-2 py-2 border-b border-line/50 last:border-none text-xs">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="num text-[11px] text-slate-400 flex-shrink-0">${shortDate(tx.date)}</span>
-                  ${tx.person && tx.person !== 'G' ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-paper text-slate-600 flex-shrink-0">${tx.person === 'W' ? 'W 🐆' : 'M 🐼'}</span>` : ''}
-                  <span class="font-medium text-ink truncate">${esc(tx.note)}</span>
+                  ${tx.person && tx.person !== 'G' ? `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-paper text-slate-600 flex-shrink-0">${tx.person}</span>` : ''}
+                  <span class="text-ink truncate">${esc(tx.note)}</span>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                   <div class="text-right num">
-                    <span class="font-semibold text-ink">${eur(tx.eurAmount)}</span>
+                    <span class="font-medium text-ink">${eur(tx.eurAmount)}</span>
                     ${tx.currency === 'GBP' ? `<span class="block text-[10px] text-slate-400">${numDE(tx.origAmount)} £</span>` : ''}
                   </div>
                   <button onclick="openEditTx('${tx.id}')" class="text-slate-400 hover:text-ink px-1" title="Bearbeiten">✎</button>
@@ -1079,21 +1117,21 @@
             `).join('');
 
         return `
-          <div id="cat-card-${cat.id}" class="bg-white rounded-2xl p-4 border border-line shadow-2xs">
+          <div id="cat-card-${cat.id}" class="bg-white rounded-2xl px-4 py-3.5 border border-line">
             <div onclick="toggleCat('${cat.id}')" class="cursor-pointer">
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-base flex-shrink-0">${cat.emoji}</span>
-                  <span class="text-xs sm:text-sm font-semibold text-ink truncate">${cat.name}</span>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-sm flex-shrink-0">${cat.emoji}</span>
+                  <span class="text-xs sm:text-sm font-medium text-ink truncate">${cat.name}</span>
                 </div>
 
                 ${cat.isSpecial
-                  ? `<span class="num text-xs sm:text-sm font-bold text-ink flex-shrink-0">${eur(st.spent)}</span>`
+                  ? `<span class="num text-xs sm:text-sm font-semibold text-ink flex-shrink-0">${eur(st.spent)}</span>`
                   : `<div class="flex items-center gap-1.5 flex-shrink-0 num text-xs">
-                      <span class="font-bold ${p.text}">${numDE(st.spent)} €</span>
+                      <span class="font-semibold ${st.spent > 0 ? p.text : 'text-ink'}">${numDE(st.spent)} €</span>
                       <span class="text-slate-300">/</span>
                       <button type="button" onclick="event.stopPropagation(); openTargetEditor('${cat.id}')"
-                        class="font-medium text-slate-500 hover:text-ink underline decoration-line underline-offset-2"
+                        class="text-slate-400 hover:text-ink underline decoration-line underline-offset-2"
                         title="Zielbetrag ändern">
                         ${numDE(st.target)} €
                       </button>
@@ -1102,20 +1140,18 @@
               </div>
 
               ${cat.isSpecial
-                ? `<p class="text-[11px] text-slate-400 mt-1">${cat.subtitle}</p>`
-                : `<div class="w-full h-1.5 bg-paper rounded-full overflow-hidden mt-2.5">
+                ? `<p class="text-[11px] text-slate-400 mt-1 pl-6">${cat.subtitle}</p>`
+                : `<div class="w-full h-1 bg-paper rounded-full overflow-hidden mt-2.5">
                     <div class="bar-fill h-full rounded-full ${p.bar}" style="width: ${Math.min(100, st.pct)}%"></div>
                   </div>`
               }
             </div>
 
-            ${subSplitHtml}
-
-            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-line/50 text-[11px]">
-              <button onclick="toggleCat('${cat.id}')" class="text-slate-400 hover:text-ink font-medium">
-                ${isOpen ? '▲ Einklappen' : `${st.txs.length} Buchung${st.txs.length === 1 ? '' : 'en'}`}
+            <div class="flex items-center justify-between mt-2 pt-1.5 text-[11px]">
+              <button onclick="toggleCat('${cat.id}')" class="text-slate-400 hover:text-ink">
+                ${isOpen ? '▲ Einklappen' : (st.txs.length > 0 ? `${st.txs.length} Buchung${st.txs.length === 1 ? '' : 'en'}` : 'Details')}
               </button>
-              <button onclick="openEntryModal('${cat.id}')" class="text-sage-600 hover:text-sage-700 font-semibold">
+              <button onclick="openEntryModal('${cat.id}')" class="text-sage-600 hover:text-sage-700 font-medium">
                 + Hinzufügen
               </button>
             </div>
@@ -1129,6 +1165,38 @@
         month.categories.filter(c => !c.isSpecial).map(renderCatCard).join('');
       document.getElementById('special-category-container').innerHTML =
         month.categories.filter(c => c.isSpecial).map(renderCatCard).join('');
+
+      // Letzte Buchungen (Top 6)
+      const recentCard = document.getElementById('recent-transactions-card');
+      const countBadge = document.getElementById('recent-tx-count');
+      countBadge.textContent = `${month.transactions.length} Einträge`;
+
+      if (month.transactions.length === 0) {
+        recentCard.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Noch keine Buchungen im ${month.fullLabel}</p>`;
+      } else {
+        recentCard.innerHTML = month.transactions.slice(0, 6).map(tx => {
+          const cat = month.categories.find(c => c.id === tx.categoryId);
+          return `
+            <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-sm flex-shrink-0">${cat ? cat.emoji : '•'}</span>
+                <div class="min-w-0">
+                  <p class="font-medium text-ink truncate">${esc(tx.note)}</p>
+                  <p class="text-[11px] text-slate-400 truncate">${shortDate(tx.date)} · ${cat ? cat.name : ''}${tx.person && tx.person !== 'G' ? ' · ' + tx.person : ''}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="text-right num">
+                  <span class="font-semibold text-ink">${eur(tx.eurAmount)}</span>
+                  ${tx.currency === 'GBP' ? `<span class="block text-[10px] text-slate-400">${numDE(tx.origAmount)} £</span>` : ''}
+                </div>
+                <button onclick="openEditTx('${tx.id}')" class="text-slate-400 hover:text-ink px-1" title="Bearbeiten">✎</button>
+                <button onclick="removeTx('${tx.id}')" class="text-slate-400 hover:text-terracotta px-1" title="Löschen">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     function toggleCat(id) {
@@ -1149,11 +1217,11 @@
       div.id = `t-edit-${catId}`;
       div.className = 'mt-2.5 p-2.5 bg-paper rounded-xl border border-line flex items-center justify-between gap-2 animate-fade';
       div.innerHTML = `
-        <span class="text-xs font-medium text-slate-600">Zielbetrag (€)</span>
+        <span class="text-xs text-slate-600">Zielbetrag (€)</span>
         <div class="flex items-center gap-1.5">
           <input type="text" id="t-val-${catId}" value="${numDE(cat.target)}" inputmode="decimal"
-            class="num w-24 bg-white border border-line rounded-lg px-2 py-1 text-xs font-bold text-right" />
-          <button onclick="saveTargetEdit('${catId}')" class="bg-sage-600 text-white text-xs font-semibold px-2.5 py-1 rounded-lg">OK</button>
+            class="num w-24 bg-white border border-line rounded-lg px-2 py-1 text-xs font-semibold text-right" />
+          <button onclick="saveTargetEdit('${catId}')" class="bg-ink text-white text-xs font-medium px-2.5 py-1 rounded-lg">OK</button>
         </div>
       `;
       card.insertBefore(div, card.children[1]);
@@ -1186,7 +1254,7 @@
           <div class="flex items-center gap-1">
             <input type="text" value="${numDE(inc.amount)}" inputmode="decimal"
               onchange="editRegIncome('${inc.id}', this.value)"
-              class="num w-24 text-right bg-paper border border-line rounded-xl px-2.5 py-1 font-semibold text-ink focus:outline-none focus:border-sage-600" />
+              class="num w-24 text-right bg-paper border border-line rounded-xl px-2.5 py-1 font-medium text-ink focus:outline-none focus:border-ink" />
             <span class="text-slate-400">€</span>
           </div>
         </div>
@@ -1198,7 +1266,7 @@
             <div class="py-2 flex items-center justify-between gap-2 text-xs">
               <span class="font-medium text-ink truncate">${esc(inc.name)}</span>
               <div class="flex items-center gap-2 num">
-                <span class="font-semibold text-sage-600">+ ${eur(inc.amount)}</span>
+                <span class="font-medium text-sage-600">+ ${eur(inc.amount)}</span>
                 <button onclick="removeExtraIncome('${inc.id}')" class="text-slate-400 hover:text-terracotta">✕</button>
               </div>
             </div>
@@ -1210,17 +1278,17 @@
       document.getElementById('pb-sum-label').textContent = eur(pb.reduce((a, b) => a + b.amount, 0));
 
       const row = (f) => `
-        <div class="py-2.5 flex items-center justify-between gap-2 ${f.paid ? 'opacity-55' : ''}">
+        <div class="py-2.5 flex items-center justify-between gap-2 ${f.paid ? 'opacity-50' : ''}">
           <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
             <input type="checkbox" ${f.paid ? 'checked' : ''} onchange="toggleFixed('${f.id}')"
-              class="w-4 h-4 rounded accent-[#4A6B5D] flex-shrink-0 cursor-pointer" />
+              class="w-4 h-4 rounded accent-[#1A1B1E] flex-shrink-0 cursor-pointer" />
             <span class="num text-[11px] text-slate-400 flex-shrink-0">${esc(f.day)}</span>
             <span class="text-xs font-medium text-ink truncate ${f.paid ? 'line-through text-slate-500' : ''}">${esc(f.name)}</span>
           </label>
           <div class="flex items-center gap-1 flex-shrink-0">
             <input type="text" value="${numDE(f.amount)}" inputmode="decimal"
               onchange="editFixedVal('${f.id}', this.value)"
-              class="num w-20 text-right bg-paper border border-line rounded-xl px-2 py-1 text-xs font-semibold text-ink" />
+              class="num w-20 text-right bg-paper border border-line rounded-xl px-2 py-1 text-xs font-medium text-ink" />
             <span class="text-xs text-slate-400">€</span>
           </div>
         </div>
@@ -1352,9 +1420,9 @@
         const active = c.id === modalCategory;
         return `
           <button type="button" onclick="chooseModalCat('${c.id}')"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
               active
-                ? 'bg-sage-600 text-white border-sage-600'
+                ? 'bg-ink text-white border-ink'
                 : 'bg-paper text-ink border-line hover:bg-sage-50'
             }">
             <span>${c.emoji}</span>
@@ -1367,7 +1435,7 @@
       const chips = activeCat && activeCat.chips ? activeCat.chips : [];
       document.getElementById('entry-quick-chips').innerHTML = chips.map(ch => `
         <button type="button" onclick="document.getElementById('entry-note').value='${esc(ch)}'"
-          class="px-2.5 py-1 rounded-full bg-sage-50 hover:bg-sage-100 border border-sage-200 text-[11px] font-medium text-sage-700 whitespace-nowrap transition">
+          class="px-2.5 py-1 rounded-full bg-paper hover:bg-sage-50 border border-line text-[11px] font-medium text-slate-600 whitespace-nowrap transition">
           ${esc(ch)}
         </button>
       `).join('');
@@ -1385,8 +1453,8 @@
       ['EUR', 'GBP'].forEach(c => {
         const btn = document.getElementById(`cur-btn-${c}`);
         btn.className = c === cur
-          ? 'rounded-xl font-bold text-xs bg-sage-600 text-white transition'
-          : 'rounded-xl font-bold text-xs text-slate-600 transition';
+          ? 'rounded-xl font-semibold text-xs bg-ink text-white transition'
+          : 'rounded-xl font-semibold text-xs text-slate-600 transition';
       });
     }
 
@@ -1395,8 +1463,8 @@
       ['G', 'W', 'M'].forEach(code => {
         const btn = document.getElementById(`pers-btn-${code}`);
         btn.className = code === p
-          ? 'py-1.5 rounded-xl text-xs font-semibold bg-white text-ink shadow-2xs transition'
-          : 'py-1.5 rounded-xl text-xs font-semibold text-slate-500 transition';
+          ? 'py-1.5 rounded-xl text-xs font-medium bg-white text-ink shadow-2xs transition'
+          : 'py-1.5 rounded-xl text-xs font-medium text-slate-500 transition';
       });
     }
 
@@ -1542,7 +1610,7 @@
         if (payload) {
           const count = mergeCsvIntoState(decodeURIComponent(payload));
           window.history.replaceState({}, document.title, window.location.origin + window.location.pathname);
-          toast(count > 0 ? `☁️ ${count} neue Buchung(en) synchronisiert` : '☁️ Alles aktuell');
+          toast(count > 0 ? `${count} neue Buchung(en) synchronisiert` : 'Alles aktuell');
         }
       } catch (e) {
         console.error(e);
@@ -1617,7 +1685,7 @@
         ...m.categories.map(c => {
           const cs = st.cats[c.id];
           return [
-            `${c.emoji} ${c.name}`,
+            c.name,
             c.isSpecial ? 0 : cs.target,
             cs.spent,
             c.isSpecial ? 0 : cs.rest,
@@ -1662,7 +1730,6 @@
         XLSX.writeFile(wb, `Haushaltsbudget-${m.key}.xlsx`);
         toast(`Excel „Haushaltsbudget-${m.key}.xlsx“ erstellt`);
       } else {
-        // Offline-fähiger Multi-Sheet SpreadsheetML XML Fallback
         const toXmlSheet = (name, rows) => {
           const rXml = rows.map(r => `<Row>${r.map(cell => {
             const isNum = typeof cell === 'number' && !isNaN(cell);
@@ -1714,7 +1781,7 @@
       if (/🧸|misha/i.test(l)) return 'misha_alltag';
       if (/🏠|🗃️|haushalt|other\s*expenses/i.test(l)) return 'haushalt_services';
       if (/⛽|🧭|mobilität|transport/i.test(l)) return 'mobilitaet';
-      if (/🩺|🛋️|gesundheit|therapy|therapie/i.test(l)) return 'gesundheit_laufend';
+      if (/🩺|🛋️|gesundheit|therapy|therapie|apotheke/i.test(l)) return 'gesundheit_laufend';
       if (/✈️|🎁|sonder|einmal/i.test(l)) return 'sonder_einmal';
       return null;
     }
@@ -1827,6 +1894,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      generateLuxuryAppIcons();
       loadState();
       checkUrlSyncImport();
       renderAll();
