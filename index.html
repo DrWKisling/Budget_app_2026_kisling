@@ -288,9 +288,8 @@
         <h2 class="modal-title" id="modal-heading">Neue Buchung</h2>
         <button class="close-btn" id="close-modal">Schließen</button>
       </div>
-      <div class="seg-toggle two" id="tx-kind-toggle">
+      <div class="seg-toggle" id="tx-kind-toggle">
         <button type="button" class="seg-btn active" data-kind="variable">Ausgabe</button>
-        <button type="button" class="seg-btn" data-kind="special">Sonderkosten</button>
         <button type="button" class="seg-btn" data-kind="income">Einnahme</button>
         <button type="button" class="seg-btn" data-kind="transfer">Umbuchung</button>
       </div>
@@ -308,6 +307,8 @@
         <div class="field" id="tx-to-field"><label for="tx-to" id="tx-to-label">Nach</label><select class="select" id="tx-to"></select></div>
         <label class="check-row" id="tx-neutral-field"><input type="checkbox" id="tx-neutral" /><span>Zählt nicht zum Monatsbudget</span></label>
         <label class="check-row" id="tx-next-field"><input type="checkbox" id="tx-next" /><span>Ist fürs Budget des nächsten Monats, z. B. Gehalt vom 30.</span></label>
+        <p class="muted" id="tx-income-hint">Zählt als Sondereinnahme. Die regelmäßigen Einnahmen rechnet die App von selbst.</p>
+        <label class="check-row" id="tx-special-field"><input type="checkbox" id="tx-special" /><span>Einmalige Sonderkosten, zählt zu keiner Kategorie</span></label>
         <div class="field" id="tx-cat-field">
           <label for="tx-category">Kategorie</label>
           <select class="select" id="tx-category"></select>
@@ -367,12 +368,12 @@
     // Einkommen, Fixkosten, Töpfe und Personen stehen nicht im Code, sondern in der
     // privaten einstellungen.json im Daten-Repository (siehe applySettings).
     let categories = [], people = [], quickPresets = [], incomeSources = [], fixedCosts = [];
-    let incomeNote = "", baseIncome = 0;
+    let incomeNote = "";
     const DEFAULT_ACCOUNTS = [{ id: "konto", name: "Konto", group: "Alltag" }, { id: "cash", name: "Bargeld", group: "Alltag" }];
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2026-12-31-13";
+    const APP_VERSION = "2026-12-31-14";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Typ;Kategorie;Beschreibung;Person;Betrag (€);Konto";
     const SYNC_CONFIG_KEY = "wm_haushaltsbudget_github_v1";
@@ -486,7 +487,6 @@
       people = s ? s.people : [];
       quickPresets = s ? s.presets : [];
       accounts = s && Array.isArray(s.accounts) && s.accounts.length ? s.accounts : DEFAULT_ACCOUNTS;
-      baseIncome = Math.round(incomeSources.reduce((sum, i) => sum + i.amount, 0) * 100) / 100;
       document.getElementById("tx-user").innerHTML = people.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");
     }
     applySettings();
@@ -932,7 +932,7 @@
       const extras = sortByDateTimeAsc(state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym));
       const specials = txs.filter(t => t.kind === "special");
       const fixed = add(getFixed(ym)), varSpent = add(txs.filter(t => t.kind === "variable")), specialSpent = add(specials), extraIncome = add(extras);
-      const income = round2(baseIncome + extraIncome), available = round2(income - fixed), spent = round2(varSpent + specialSpent);
+      const income = round2(getBaseIncome(ym) + extraIncome), available = round2(income - fixed), spent = round2(varSpent + specialSpent);
       return { txs, extras, specials, fixed, varSpent, specialSpent, extraIncome, income, available, spent, left: round2(available - spent) };
     }
     function getWasIstWas(tx) {
@@ -968,11 +968,38 @@
     function sumCash(list) { return round2(list.reduce((s, t) => s + getCashDelta(t), 0)); }
 
     /* ---------- Konten: letzter eingetragener Stand plus alles, was danach kam ---------- */
+    // Beträge gelten ab einem Monat: until enthält die früheren Werte mit dem Monat, ab dem sie nicht mehr gelten.
+    // from und end begrenzen, in welchen Monaten es einen Posten gibt.
+    function valueAt(x, ym, field = "amount") { const old = (x.until || []).find(u => ym < u.to); return old ? old.value : x[field]; }
+    function isActive(x, ym) { return (!x.from || ym >= x.from) && (!x.end || ym < x.end); }
+    function withValue(x, field, from, value) {
+      const { until, ...rest } = x, next = { ...rest, [field]: value };
+      if (x.from && x.from >= from) return next;
+      const kept = (until || []).filter(u => u.to <= from);
+      if (!kept.some(u => u.to === from)) kept.push({ to: from, value: valueAt(x, shiftMonth(from, -1), field) });
+      if (kept.at(-1).value === value) kept.pop();
+      return kept.length ? { ...next, until: kept } : next;
+    }
+    function getIncomes(ym) { return incomeSources.filter(i => isActive(i, ym)).map(i => ({ ...i, amount: valueAt(i, ym) })); }
+    function getBaseIncome(ym) { return round2(getIncomes(ym).reduce((s, i) => s + i.amount, 0)); }
+    function getCategories(ym) { return categories.map(c => ({ ...c, budget: valueAt(c, ym, "budget") })); }
     function isDue(f, ym) {
+      if (!isActive(f, ym)) return false;
       const every = f.every || 1, month = Number(ym.slice(5));
+      if ((f.skip || []).includes(ym)) return false; // Für diesen Monat ausgesetzt
       return every === 1 || (month - (f.month || 1) + 12) % every === 0;
     }
-    function getFixed(ym) { return fixedCosts.filter(f => isDue(f, ym)); }
+    // Einzelne Monate aussetzen, zum Beispiel wenn wegen einer Jahresabrechnung nichts abgebucht wird.
+    function toggleSkip(f, ym) {
+      const skip = f.skip || [], next = skip.includes(ym) ? skip.filter(x => x !== ym) : [...skip, ym].sort(), key = JSON.stringify(f);
+      state.settings = { ...state.settings, fixedCosts: fixedCosts.map(x => {
+        if (JSON.stringify(x) !== key) return x;
+        const { skip: _, ...rest } = x;
+        return next.length ? { ...rest, skip: next } : rest;
+      }) };
+      applySettings(); renderAll(); scheduleSync();
+    }
+    function getFixed(ym) { return fixedCosts.map((f, idx) => ({ ...f, idx, amount: valueAt(f, ym) })).filter(f => isDue(f, ym)); }
     function dueDate(ym, day) {
       const [y, m] = ym.split("-").map(Number);
       return `${ym}-${String(Math.min(day, new Date(y, m, 0).getDate())).padStart(2, "0")}`;
@@ -981,7 +1008,9 @@
     function getScheduled(id, after, until) {
       let sum = 0;
       for (let ym = after.slice(0, 7); ym <= until.slice(0, 7); ym = shiftMonth(ym, 1)) {
-        const items = [...getFixed(ym).map(f => [f, -1]), ...incomeSources.filter(i => i.day).map(i => [i, 1])];
+        // Was am Monatsende kommt, zum Beispiel das Gehalt vom 30., hat schon den Betrag des nächsten Monats.
+        const paid = incomeSources.filter(i => i.day).map(i => [i, i.day >= 28 ? shiftMonth(ym, 1) : ym]).filter(([i, m]) => isActive(i, m)).map(([i, m]) => ({ ...i, amount: valueAt(i, m) }));
+        const items = [...getFixed(ym).map(f => [f, -1]), ...paid.map(i => [i, 1])];
         items.forEach(([x, sign]) => {
           const date = dueDate(ym, x.day);
           if ((x.account || "konto") === id && date > after && date <= until) sum += sign * x.amount;
@@ -1078,7 +1107,7 @@
     function spentInCategory(txs, id) { return round2(txs.filter(t => t.kind === "variable" && t.categoryId === id).reduce((s, t) => s + t.amount, 0)); }
     function renderBudgetTab() {
       const sums = getMonthSums(state.selectedMonth), { txs, fixed, income, spent, left } = sums;
-      const cats = categories.map(c => {
+      const cats = getCategories(state.selectedMonth).map(c => {
         const used = spentInCategory(txs, c.id), rest = c.budget - used;
         // Im Budget: grau ausgegeben, grün noch übrig. Überzogen: grün das Budget, rot alles darüber.
         const first = rest < 0 ? (c.budget / used) * 100 : c.budget > 0 ? (used / c.budget) * 100 : 0;
@@ -1089,7 +1118,7 @@
       const costs = round2(fixed + spent), most = Math.max(income, costs) || 1;
       const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
       const month = `<div class="month">${flow("Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "costs", "out")}
-        ${listRow(left < 0 ? "Fehlt" : "Bleibt übrig", "", formatEur(Math.abs(left)), "", left < 0 ? "over" : "")}</div>`;
+        ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}</div>`;
       return ring("Ausgaben", formatEurShort(costs), `von ${formatEurShort(income)}`, budgetParts({ available: income, spent: costs, left }), left < 0)
         + list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
     }
@@ -1114,8 +1143,7 @@
       if (type === "all") {
         const key = t => t.kind === "variable" ? `cat-${t.categoryId}` : t.kind === "neutral" ? "income" : t.kind;
         const label = t => t.kind === "variable" ? getCategoryDisplay(t) : { special: "Sonderkosten", transfer: "Umbuchungen" }[t.kind] || "Einnahmen";
-        const found = new Map(txs.map(t => [key(t), label(t)])), order = [...categories.map(c => `cat-${c.id}`), ...found.keys()];
-        const keys = [...new Set(order)].filter(k => found.has(k)), pick = found.has(id) ? id : "";
+        const found = new Map(txs.map(t => [key(t), label(t)])), keys = [...found.keys()].sort((a, b) => found.get(a).localeCompare(found.get(b), "de")), pick = found.has(id) ? id : "";
         const own = pick ? txs.filter(t => key(t) === pick) : txs, counted = pick ? own : txs.filter(t => t.kind === "variable" || t.kind === "special");
         return { title: "Alle Buchungen", value: formatEur(counted.reduce((s, t) => s + t.amount, 0)),
           sub: `${pick ? "" : "Ausgaben zusammen · "}${own.length} ${own.length === 1 ? "Buchung" : "Buchungen"}`,
@@ -1123,8 +1151,15 @@
       }
       if (type === "special") return { title: "Sonderkosten", value: formatEur(sums.specialSpent), body: rows(sums.specials, true) };
       if (type === "income") return { title: "Einnahmen", value: formatEur(sums.income),
-        body: list("Regelmäßig", formatEur(baseIncome), incomeSources.map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
+        body: list("Regelmäßig", formatEur(getBaseIncome(state.selectedMonth)), getIncomes(state.selectedMonth).map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
           + (sums.extras.length ? list("Sondereinnahmen", formatEur(sums.extraIncome), rows(sums.extras)) : "") };
+      if (type === "fix") {
+        const f = fixedCosts[Number(id)], ym = state.selectedMonth, skipped = (f.skip || []).includes(ym), month = MONTHS[Number(ym.slice(5)) - 1];
+        return { title: fixedName(f), value: formatEur(valueAt(f, ym)), sub: f.area,
+          body: listRow("Diesen Monat", "", skipped ? "ausgesetzt" : isDue(f, ym) ? formatFixedDate(ym, f.day) : "nicht fällig") + listRow("Rhythmus", "", RHYTHMS[f.every || 1] || `alle ${f.every} Monate`)
+            + listRow("Konto", "", escapeHtml(accountName(f.account || "konto"))),
+          button: skipped || isDue(f, ym) ? [skipped ? `Im ${month} doch abbuchen` : `Im ${month} aussetzen`, () => { toggleSkip(f, ym); showToast(skipped ? "Wird wieder mitgerechnet" : `Im ${month} ausgesetzt`); }] : undefined };
+      }
       if (type === "costs") {
         const group = (name, amount, inner, open) => `<details class="group" ${open ? "open" : ""}><summary class="row"><span class="row-name">${name}</span><span class="row-amount tabular">${formatEur(amount)}</span></summary><div class="group-rows">${inner}</div></details>`;
         const byDay = [...getFixed(state.selectedMonth)].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
@@ -1136,7 +1171,7 @@
       }
       if (type === "cat") {
         const c = categories.find(x => x.id === id), own = txs.filter(t => t.kind === "variable" && t.categoryId === id), used = spentInCategory(txs, id);
-        return { title: c.name, value: formatEur(used), sub: `von ${formatEur(c.budget)} geplant`, body: rows(own, true), button: ["Ausgabe buchen", () => openModal("variable", id, "", c.user)] };
+        return { title: c.name, value: formatEur(used), sub: `von ${formatEur(valueAt(c, state.selectedMonth, "budget"))} geplant`, body: rows(own, true), button: ["Ausgabe buchen", () => openModal("variable", id, "", c.user)] };
       }
       if (type === "people") {
         const own = txs.filter(t => t.kind === "variable"), names = [...new Set([...people.map(p => p.name), ...own.map(t => t.user)])];
@@ -1183,21 +1218,21 @@
     const MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
     function nextDue(f, ym) {
       let next = ym;
-      while (!isDue(f, next)) next = shiftMonth(next, 1);
-      return next;
+      for (let i = 0; i < 24; i++, next = shiftMonth(next, 1)) if (isDue(f, next)) return next;
+      return null; // Der Posten endet vorher.
     }
     // Das Konto steht schon in der zweiten Zeile, darum fällt „(Postbank)“ hinter dem Namen weg.
     function fixedName(f) { return f.name.replace(` (${accountName(f.account || "konto")})`, ""); }
     function renderFixTab() {
-      const ym = state.selectedMonth, due = getFixed(ym), later = fixedCosts.filter(f => !due.includes(f)), today = getTodayStr();
+      const ym = state.selectedMonth, due = getFixed(ym), later = fixedCosts.map((f, idx) => ({ ...f, idx, amount: valueAt(f, ym) })).filter(f => isActive(f, ym) && !isDue(f, ym) && nextDue(f, ym)), today = getTodayStr();
       const add = l => round2(l.reduce((s, f) => s + f.amount, 0)), byDay = l => [...l].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
       const total = add(due), paid = add(due.filter(f => dueDate(ym, f.day) <= today));
-      const row = f => listRow(fixedName(f), [formatFixedDate(isDue(f, ym) ? ym : nextDue(f, ym), f.day), f.every > 1 ? RHYTHMS[f.every] || `alle ${f.every} Monate` : "", (f.account || "konto") !== "konto" ? accountName(f.account) : ""].filter(Boolean).join(" · "), formatEur(f.amount));
+      const row = f => listRow(fixedName(f), [(f.skip || []).includes(ym) ? "ausgesetzt, wieder am " + formatFixedDate(nextDue(f, ym), f.day) : formatFixedDate(isDue(f, ym) ? ym : nextDue(f, ym), f.day), f.every > 1 ? RHYTHMS[f.every] || `alle ${f.every} Monate` : "", (f.account || "konto") !== "konto" ? accountName(f.account) : ""].filter(Boolean).join(" · "), formatEur(f.amount), `data-detail="fix:${f.idx}"`);
       const areas = [...new Set([...FIX_AREAS, ...due.map(f => f.area)])].filter(a => due.some(f => f.area === a));
       return ring("Fixkosten", formatEurShort(total), paid >= total ? "alles abgebucht" : `noch ${formatEurShort(total - paid)} offen`, [["free", total > 0 ? paid / total : 0]])
         + (fixByDate ? list("Nach Datum", "", byDay(due).map(row).join(""))
           : areas.map(a => { const l = byDay(due.filter(f => f.area === a)); return list(a, formatEur(add(l)), l.map(row).join("")); }).join(""))
-        + (later.length ? list("Diesen Monat nicht fällig", "", byDay(later).map(row).join("")) : "")
+        + (later.length ? list("Diesen Monat nicht abgebucht", "", byDay(later).map(row).join("")) : "")
         + `<button type="button" class="btn btn-block" id="fix-order-btn">${fixByDate ? "Nach Bereich ordnen" : "Nach Datum ordnen"}</button>` + pageButton("edit-settings-btn", "Einnahmen und Fixkosten ändern");
     }
 
@@ -1376,22 +1411,22 @@
       const neutral = txs.filter(t => t.kind === "neutral");
       const [y, m] = state.selectedMonth.split("-").map(Number);
       const title = new Date(y, m - 1, 1).toLocaleDateString("de-AT", { month: "long", year: "numeric" });
-      const cats = categories.map(c => {
+      const cats = getCategories(state.selectedMonth).map(c => {
         const spent = txs.filter(t => t.kind === "variable" && t.categoryId === c.id).reduce((s, t) => s + t.amount, 0);
         return [xlText(c.name), xlEuro(c.budget), xlEuro(spent), xlEuro(c.budget - spent)];
       });
       const known = new Set(categories.map(c => c.id));
       const other = txs.filter(t => t.kind === "variable" && !known.has(t.categoryId)).reduce((s, t) => s + t.amount, 0);
       if (other) cats.push([xlText("Andere Kategorien"), xlEuro(0), xlEuro(other), xlEuro(-other)]);
-      const budgetTotal = categories.reduce((s, c) => s + c.budget, 0);
+      const budgetTotal = getCategories(state.selectedMonth).reduce((s, c) => s + c.budget, 0);
       xlSheet(wb, "Übersicht", [
         [xlText(`Haushaltsbudget ${title}`, XL.title)], [],
         xlHead(["Einnahmen", "Betrag"]),
-        ...incomeSources.map(i => line(i.name, i.amount)), line("Sondereinnahmen", extraIncome), line("Einnahmen gesamt", totalIncome, XL.total), [],
+        ...getIncomes(state.selectedMonth).map(i => line(i.name, i.amount)), line("Sondereinnahmen", extraIncome), line("Einnahmen gesamt", totalIncome, XL.total), [],
         xlHead(["Ausgaben", "Betrag"]),
         line(`Fixkosten (${getFixed(state.selectedMonth).length} Posten)`, fixedTotal), line("Laufende Ausgaben", varSpent), line("Sonderkosten (einmalig)", specialSpent),
         line("Ausgaben gesamt", totalExpenses, XL.total), [],
-        line("Bleibt übrig", totalIncome - totalExpenses, XL.total), [],
+        line("Saldo", totalIncome - totalExpenses, XL.total), [],
         ...block("Sondereinnahmen", extras, extraIncome),
         ...block("Sonderkosten (einmalig)", specials, specialSpent),
         ...block("Einnahmen ohne Budget", neutral, round2(neutral.reduce((s, t) => s + t.amount, 0))),
@@ -1480,6 +1515,7 @@
       setVisible("tx-paid-field", !transfer && !income);
       setVisible("tx-from-field", transfer);
       setVisible("tx-to-field", transfer || income);
+      setVisible("tx-special-field", !transfer && !income); setVisible("tx-income-hint", income);
       setVisible("tx-neutral-field", income); setVisible("tx-next-field", income);
       document.getElementById("tx-to-label").textContent = income ? "Eingang auf" : "Nach";
       fromSelect.innerHTML = accountOptions(account);
@@ -1514,13 +1550,16 @@
         renderChips();
       }));
     }
-    function setModalKind(kind) {
+    // Sonderkosten sind eine Ausgabe mit Häkchen. Gespeichert werden sie weiter als eigene Art.
+    function setModalKind(kind, account = "konto") {
       modalKind = kind;
+      document.getElementById("tx-special").checked = kind === "special";
       if (kind !== "variable") document.getElementById("quick-strip").hidden = true;
-      document.querySelectorAll("#tx-kind-toggle .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.kind === kind));
+      document.querySelectorAll("#tx-kind-toggle .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.kind === (kind === "special" ? "variable" : kind)));
       catField.style.display = kind === "variable" ? "block" : "none";
-      setModalAccount("konto");
+      setModalAccount(account);
     }
+    document.getElementById("tx-special").addEventListener("change", e => setModalKind(e.target.checked ? "special" : "variable", modalAccount));
     function openModal(kind = "variable", categoryId = null, presetDesc = "", presetUser = "") {
       if (!state.settings) { state.activeTab = "sync"; renderAll(); return; }
       setModalKind(kind); populateCategorySelect(categoryId || categories[0].id);
@@ -1660,26 +1699,31 @@
     }
     function amountToInput(val) { return Number(val).toFixed(2).replace(".", ","); }
     function incomeEditRow(item) {
-      return `<div class="edit-row" data-list="incomes" data-note="${escapeHtml(item.note || "")}">${editInput("name", item.name, "Bezeichnung")}${editInput("amount", item.amount === "" ? "" : amountToInput(item.amount), "Betrag", "decimal")}<button type="button" class="del-btn" data-remove aria-label="Entfernen">✕</button><select class="select" data-f="account" aria-label="Konto">${accountOptions(item.account || "konto")}</select>${editInput("day", item.day || "", "Tag", "numeric")}</div>`;
+      return `<div class="edit-row" data-list="incomes" data-idx="${item.idx ?? ""}">${editInput("name", item.name, "Bezeichnung")}${editInput("amount", item.amount === "" ? "" : amountToInput(item.amount), "Betrag", "decimal")}<button type="button" class="del-btn" data-remove aria-label="Entfernen">✕</button><select class="select" data-f="account" aria-label="Konto">${accountOptions(item.account || "konto")}</select>${editInput("day", item.day || "", "Tag", "numeric")}</div>`;
     }
     function fixEditRow(item) {
       const every = item.every || 1, rhythms = [...new Set([...Object.keys(RHYTHMS).map(Number), every])];
       const areas = [...new Set([...FIX_AREAS, item.area])];
-      return `<div class="edit-row fix" data-list="fixedCosts">${editInput("name", item.name, "Bezeichnung")}${editInput("day", item.day, "Tag", "numeric")}<select class="select" data-f="area" aria-label="Bereich">${areas.map(a => `<option ${a === item.area ? "selected" : ""}>${escapeHtml(a)}</option>`).join("")}</select>${editInput("amount", item.amount === "" ? "" : amountToInput(item.amount), "Betrag", "decimal")}<button type="button" class="del-btn" data-remove aria-label="Entfernen">✕</button>
+      return `<div class="edit-row fix" data-list="fixedCosts" data-idx="${item.idx ?? ""}">${editInput("name", item.name, "Bezeichnung")}${editInput("day", item.day, "Tag", "numeric")}<select class="select" data-f="area" aria-label="Bereich">${areas.map(a => `<option ${a === item.area ? "selected" : ""}>${escapeHtml(a)}</option>`).join("")}</select>${editInput("amount", item.amount === "" ? "" : amountToInput(item.amount), "Betrag", "decimal")}<button type="button" class="del-btn" data-remove aria-label="Entfernen">✕</button>
         <select class="select half" data-f="account" aria-label="Konto">${accountOptions(item.account || "konto")}</select><select class="select half" data-f="every" aria-label="Rhythmus">${rhythms.map(n => `<option value="${n}" ${n === every ? "selected" : ""}>${RHYTHMS[n] || `alle ${n} Monate`}</option>`).join("")}</select>
         <select class="select full" data-f="month" aria-label="Fällig zum Beispiel im" ${every === 1 ? "hidden" : ""}>${MONTHS.map((m, i) => `<option value="${i + 1}" ${i + 1 === (item.month || Number(state.selectedMonth.slice(5))) ? "selected" : ""}>fällig im ${m}</option>`).join("")}</select></div>`;
     }
     function budgetEditRow(list, item) {
-      return `<div class="edit-row plain" data-list="${list}"><span>${escapeHtml(item.name)}</span>${editInput("amount", amountToInput(item.budget), "Betrag", "decimal")}</div>`;
+      return `<div class="edit-row plain" data-list="${list}" data-idx="${item.idx}"><span>${escapeHtml(item.name)}</span>${editInput("amount", amountToInput(item.budget), "Betrag", "decimal")}</div>`;
     }
+    let editSource = null; // Stand beim Öffnen, auf den sich data-idx bezieht
     function openSettingsModal(section) {
-      const s = state.settings;
+      const ym = state.selectedMonth, s = editSource = state.settings;
+      const shown = (list, field) => s[list].map((x, idx) => ({ ...x, idx, [field]: valueAt(x, ym, field) })).filter(x => !x.end || x.end > ym);
+      const months = Array.from({ length: 25 }, (_, i) => shiftMonth(ym, i - 12));
+      const from = `<div class="field"><label for="edit-from">Neue Beträge gelten ab</label><select class="select" id="edit-from">${months.map(m => `<option value="${m}" ${m === ym ? "selected" : ""}>${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}</option>`).join("")}</select></div>`;
       const box = (title, open, body) => `<details class="income-accordion" ${open ? "open" : ""}><summary><span>${title}</span><span class="acc-arrow">▾</span></summary>${body}</details>`;
-      settingsForm.innerHTML = (section === "fix"
-        ? box("Einkommen", true, `<div id="edit-incomes">${s.incomes.map(incomeEditRow).join("")}</div><button type="button" class="chip" data-add="incomes" style="margin-top:10px;">+ Einkommen</button>`)
-          + box("Fixkosten", true, `<div id="edit-fixedCosts">${s.fixedCosts.map(fixEditRow).join("")}</div><button type="button" class="chip" data-add="fixedCosts" style="margin-top:10px;">+ Fixkosten</button>`)
-        : box("Kategorien", true, s.categories.map(c => budgetEditRow("categories", c)).join("")))
-        + `<p class="muted">${section === "fix" ? "Mit einem Tag rechnet die App den Betrag selbst in den Kontostand ein. " : ""}Änderungen gelten für alle Monate, auch für vergangene.</p><button type="submit" class="btn btn-primary btn-block">Speichern</button>`;
+      settingsForm.innerHTML = from + (section === "fix"
+        ? box("Einkommen", true, `<div id="edit-incomes">${shown("incomes", "amount").map(incomeEditRow).join("")}</div><button type="button" class="chip" data-add="incomes" style="margin-top:10px;">+ Einkommen</button>`)
+          + box("Fixkosten", true, `<div id="edit-fixedCosts">${shown("fixedCosts", "amount").map(fixEditRow).join("")}</div><button type="button" class="chip" data-add="fixedCosts" style="margin-top:10px;">+ Fixkosten</button>`)
+        : box("Kategorien", true, shown("categories", "budget").map(c => budgetEditRow("categories", c)).join("")))
+        + `<p class="muted">${section === "fix" ? "Mit einem Tag rechnet die App den Betrag selbst in den Kontostand ein. " : ""}Frühere Monate behalten ihre alten Beträge. Das gilt auch, wenn du einen Posten entfernst oder hinzufügst.</p><button type="submit" class="btn btn-primary btn-block">Speichern</button>`;
+      settingsForm.querySelectorAll(".edit-row [data-f=amount]").forEach(el => { el.dataset.orig = el.value; });
       settingsModal.classList.add("open");
     }
     function closeSettingsModal() { settingsModal.classList.remove("open"); }
@@ -1693,6 +1737,12 @@
       box.lastElementChild.querySelector("input").focus();
     });
     settingsForm.addEventListener("change", (e) => {
+      // Anderer Monat: noch nicht geänderte Beträge auf den Stand dieses Monats bringen.
+      if (e.target.id === "edit-from") settingsForm.querySelectorAll(".edit-row:not([data-idx='']) [data-f=amount]").forEach(el => {
+        if (el.value !== el.dataset.orig) return;
+        const { list, idx } = el.closest(".edit-row").dataset;
+        el.value = el.dataset.orig = amountToInput(valueAt(editSource[list][idx], e.target.value, list === "categories" ? "budget" : "amount"));
+      });
       if (e.target.dataset.f === "every") e.target.closest(".edit-row").querySelector("[data-f=month]").hidden = e.target.value === "1";
     });
     settingsForm.addEventListener("submit", (e) => {
@@ -1708,22 +1758,42 @@
       const amount = row => read(row, "amount", v => Number.isFinite(v) && v >= 0, v => Math.round(parseAmount(v) * 100) / 100);
       const name = row => read(row, "name", v => v !== "");
       const next = { ...state.settings };
-      if (settingsForm.querySelector("#edit-incomes")) {
-        const account = r => { const id = r.querySelector("[data-f=account]").value; return id === "konto" ? {} : { account: id }; };
-        const isDay = v => Number.isInteger(v) && v >= 1 && v <= 31;
-        next.incomes = rows("incomes").map(r => {
-          const day = read(r, "day", v => v === 0 || isDay(v), Number);
-          return { name: name(r), note: r.dataset.note, amount: amount(r), ...(day ? { day } : {}), ...account(r) };
+      const from = document.getElementById("edit-from").value, view = state.selectedMonth;
+      const isDay = v => Number.isInteger(v) && v >= 1 && v <= 31;
+      const put = (x, key, value) => { if (value) x[key] = value; else delete x[key]; };
+      const account = r => { const id = r.querySelector("[data-f=account]").value; return id === "konto" ? "" : id; };
+      // Nur geänderte Beträge anfassen, damit frühere und spätere Werte erhalten bleiben.
+      const price = (r, x, field) => { const v = amount(r), el = r.querySelector("[data-f=amount]"); return el.value === el.dataset.orig ? x : withValue(x, field, from, v); };
+      const collect = (list, fill) => {
+        const all = rows(list), started = x => !x.from || x.from < from;
+        const kept = editSource[list].flatMap((x, idx) => {
+          if (x.end && x.end <= view) return [x];
+          const r = all.find(row => row.dataset.idx === String(idx));
+          if (!r) return started(x) ? [{ ...x, end: from }] : [];
+          const y = fill(r, { ...x });
+          // Neuer Rhythmus: Der bisherige Posten endet, ein neuer beginnt.
+          if (((x.every || 1) !== (y.every || 1) || x.month !== y.month) && started(x)) {
+            const { until, ...fresh } = price(r, y, "amount");
+            return [{ ...x, end: from }, { ...fresh, from }];
+          }
+          return [price(r, y, "amount")];
         });
-        next.fixedCosts = rows("fixedCosts").map(r => {
+        return [...kept, ...all.filter(r => !r.dataset.idx).map(r => ({ ...fill(r, {}), amount: amount(r), from }))];
+      };
+      if (settingsForm.querySelector("#edit-incomes")) {
+        next.incomes = collect("incomes", (r, x) => {
+          x.name = name(r); x.note = x.note || "";
+          put(x, "day", read(r, "day", v => v === 0 || isDay(v), Number)); put(x, "account", account(r));
+          return x;
+        });
+        next.fixedCosts = collect("fixedCosts", (r, x) => {
           const every = Number(r.querySelector("[data-f=every]").value), month = Number(r.querySelector("[data-f=month]").value);
-          return {
-            day: read(r, "day", isDay, Number), area: r.querySelector("[data-f=area]").value, name: name(r), amount: amount(r),
-            ...(every > 1 ? { every, month } : {}), ...account(r)
-          };
+          x.day = read(r, "day", isDay, Number); x.area = r.querySelector("[data-f=area]").value; x.name = name(r);
+          put(x, "every", every > 1 && every); put(x, "month", every > 1 && month); put(x, "account", account(r));
+          return x;
         });
       } else {
-        next.categories = rows("categories").map((r, i) => ({ ...next.categories[i], budget: amount(r) }));
+        next.categories = editSource.categories.map((c, i) => price(rows("categories")[i], c, "budget"));
       }
       if (!valid) { showToast("Bitte die rot markierten Felder prüfen"); settingsForm.querySelector(".bad").focus(); return; }
       state.settings = next;
