@@ -236,6 +236,13 @@
     .quick-strip:not([hidden]) + form #desc-chips { display: none; }
     .bar-row { padding-bottom: 8px; } .bar { height: 3px; border-radius: 3px; background: var(--sage); overflow: hidden; }
     .bar > div { height: 100%; background: var(--spent); } .bar.split { background: var(--danger); } .bar.split > div { background: var(--sage); border-right: 2px solid var(--bg); }
+    /* Monat: Einnahmen und Ausgaben mit Balken, der Pfeil zeigt, dass man antippen kann */
+    .bar.flow { background: var(--border); } .bar.flow.in > div { background: var(--sage); } .bar.flow.out > div { background: var(--danger); }
+    .month .row, .group > summary { position: relative; padding-right: 20px; }
+    .month button.row::after, .group > summary::after { content: ""; position: absolute; right: 3px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: solid var(--text-muted); border-width: 1.3px 1.3px 0 0; transform: rotate(45deg); }
+    .group { border-bottom: 1px solid var(--border); } .group > summary { list-style: none; cursor: pointer; } .group > summary::-webkit-details-marker { display: none; }
+    .group > summary::after { transform: rotate(135deg); } .group[open] > summary::after { transform: rotate(-45deg); margin-top: -1px; }
+    .group-rows { padding: 0 20px 10px 14px; } .group-rows .row { min-height: 46px; } .group-rows .row-name, .group-rows .row-amount { font-size: 15px; }
     #detail-filter { margin-bottom: 10px; }
   </style>
 </head>
@@ -365,7 +372,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2026-12-31-12";
+    const APP_VERSION = "2026-12-31-13";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Typ;Kategorie;Beschreibung;Person;Betrag (€);Konto";
     const SYNC_CONFIG_KEY = "wm_haushaltsbudget_github_v1";
@@ -1070,7 +1077,7 @@
 
     function spentInCategory(txs, id) { return round2(txs.filter(t => t.kind === "variable" && t.categoryId === id).reduce((s, t) => s + t.amount, 0)); }
     function renderBudgetTab() {
-      const sums = getMonthSums(state.selectedMonth), { txs, specials, fixed, varSpent, specialSpent, income, available, spent, left } = sums;
+      const sums = getMonthSums(state.selectedMonth), { txs, fixed, income, spent, left } = sums;
       const cats = categories.map(c => {
         const used = spentInCategory(txs, c.id), rest = c.budget - used;
         // Im Budget: grau ausgegeben, grün noch übrig. Überzogen: grün das Budget, rot alles darüber.
@@ -1078,13 +1085,13 @@
         return `<div class="bar-row">${listRow(c.name, `${formatEurShort(used)} von ${formatEurShort(c.budget)} ausgegeben`, `${rest < 0 ? "−" : ""}${formatEurShort(Math.abs(rest))}`, `data-detail="cat:${escapeHtml(c.id)}"`, rest < 0 ? "over" : "")}
           <div class="bar ${rest < 0 ? "split" : ""}"><div style="width:${first.toFixed(1)}%"></div></div></div>`;
       }).join("");
-      const month = listRow("Einnahmen", "", formatEur(income), `data-detail="income"`)
-        + listRow("Fixkosten", "", `− ${formatEur(fixed)}`, `data-tab="fix"`)
-        + listRow("Laufende Ausgaben", "", `− ${formatEur(varSpent)}`, `data-detail="people"`)
-        + listRow("Sonderkosten", "einmalig, ohne Budget", `− ${formatEur(specialSpent)}`, specials.length ? `data-detail="special"` : "")
-        + `<div class="row-total">${listRow(left < 0 ? "Fehlt" : "Bleibt übrig", "", formatEur(Math.abs(left)), "", left < 0 ? "over" : "")}</div>`;
-      return ring("Ausgegeben", formatEurShort(spent), `von ${formatEurShort(available)}`, budgetParts(sums), left < 0)
-        + list("Kategorien", "übrig", cats) + list("Monat", "", month) + pageButton("edit-budgets-btn", "Budgets ändern");
+      // Beide Balken im selben Maßstab, damit man das Verhältnis sieht.
+      const costs = round2(fixed + spent), most = Math.max(income, costs) || 1;
+      const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
+      const month = `<div class="month">${flow("Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "costs", "out")}
+        ${listRow(left < 0 ? "Fehlt" : "Bleibt übrig", "", formatEur(Math.abs(left)), "", left < 0 ? "over" : "")}</div>`;
+      return ring("Ausgaben", formatEurShort(costs), `von ${formatEurShort(income)}`, budgetParts({ available: income, spent: costs, left }), left < 0)
+        + list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
     }
 
     function renderAccountsTab() {
@@ -1118,6 +1125,15 @@
       if (type === "income") return { title: "Einnahmen", value: formatEur(sums.income),
         body: list("Regelmäßig", formatEur(baseIncome), incomeSources.map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
           + (sums.extras.length ? list("Sondereinnahmen", formatEur(sums.extraIncome), rows(sums.extras)) : "") };
+      if (type === "costs") {
+        const group = (name, amount, inner, open) => `<details class="group" ${open ? "open" : ""}><summary class="row"><span class="row-name">${name}</span><span class="row-amount tabular">${formatEur(amount)}</span></summary><div class="group-rows">${inner}</div></details>`;
+        const byDay = [...getFixed(state.selectedMonth)].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
+        const used = categories.map(c => [c, spentInCategory(txs, c.id)]).filter(([, v]) => v);
+        return { title: "Ausgaben", value: formatEur(sums.fixed + sums.spent),
+          body: group("Fixkosten", sums.fixed, byDay.map(f => listRow(fixedName(f), formatFixedDate(state.selectedMonth, f.day), formatEur(f.amount))).join(""))
+            + group("Laufende Ausgaben", sums.varSpent, used.map(([c, v]) => listRow(c.name, "", formatEur(v), `data-detail="cat:${escapeHtml(c.id)}"`)).join("") + listRow("Nach Person", "", "ansehen", `data-detail="people"`, "quiet"))
+            + group("Sonderkosten", sums.specialSpent, rows(sums.specials, true), sums.specials.length) };
+      }
       if (type === "cat") {
         const c = categories.find(x => x.id === id), own = txs.filter(t => t.kind === "variable" && t.categoryId === id), used = spentInCategory(txs, id);
         return { title: c.name, value: formatEur(used), sub: `von ${formatEur(c.budget)} geplant`, body: rows(own, true), button: ["Ausgabe buchen", () => openModal("variable", id, "", c.user)] };
@@ -1170,11 +1186,13 @@
       while (!isDue(f, next)) next = shiftMonth(next, 1);
       return next;
     }
+    // Das Konto steht schon in der zweiten Zeile, darum fällt „(Postbank)“ hinter dem Namen weg.
+    function fixedName(f) { return f.name.replace(` (${accountName(f.account || "konto")})`, ""); }
     function renderFixTab() {
       const ym = state.selectedMonth, due = getFixed(ym), later = fixedCosts.filter(f => !due.includes(f)), today = getTodayStr();
       const add = l => round2(l.reduce((s, f) => s + f.amount, 0)), byDay = l => [...l].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
       const total = add(due), paid = add(due.filter(f => dueDate(ym, f.day) <= today));
-      const row = f => listRow(f.name, [formatFixedDate(isDue(f, ym) ? ym : nextDue(f, ym), f.day), f.every > 1 ? RHYTHMS[f.every] || `alle ${f.every} Monate` : "", (f.account || "konto") !== "konto" ? accountName(f.account) : ""].filter(Boolean).join(" · "), formatEur(f.amount));
+      const row = f => listRow(fixedName(f), [formatFixedDate(isDue(f, ym) ? ym : nextDue(f, ym), f.day), f.every > 1 ? RHYTHMS[f.every] || `alle ${f.every} Monate` : "", (f.account || "konto") !== "konto" ? accountName(f.account) : ""].filter(Boolean).join(" · "), formatEur(f.amount));
       const areas = [...new Set([...FIX_AREAS, ...due.map(f => f.area)])].filter(a => due.some(f => f.area === a));
       return ring("Fixkosten", formatEurShort(total), paid >= total ? "alles abgebucht" : `noch ${formatEurShort(total - paid)} offen`, [["free", total > 0 ? paid / total : 0]])
         + (fixByDate ? list("Nach Datum", "", byDay(due).map(row).join(""))
