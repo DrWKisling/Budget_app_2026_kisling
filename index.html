@@ -243,6 +243,12 @@
     .group { border-bottom: 1px solid var(--border); } .group > summary { list-style: none; cursor: pointer; } .group > summary::-webkit-details-marker { display: none; }
     .group > summary::after { transform: rotate(135deg); } .group[open] > summary::after { transform: rotate(-45deg); margin-top: -1px; }
     .group-rows { padding: 0 20px 10px 14px; } .group-rows .row { min-height: 46px; } .group-rows .row-name, .group-rows .row-amount { font-size: 15px; }
+    /* Herunterziehen: Der Kreis füllt sich, dreht sich beim Abgleich und verschwindet */
+    .pull { position: fixed; left: 50%; width: 26px; height: 26px; margin-left: -13px; opacity: 0; pointer-events: none; }
+    .pull svg { display: block; transform: rotate(-90deg); } .pull circle { fill: none; stroke: var(--sage); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 69.1; stroke-dashoffset: 69.1; }
+    .pull.busy circle { stroke-dashoffset: 20 !important; } .pull.busy svg { animation: pull-spin 0.8s linear infinite; }
+    @keyframes pull-spin { to { transform: rotate(270deg); } }
+    .pull-back { transition: transform 0.25s ease; }
     #detail-filter { margin-bottom: 10px; }
   </style>
 </head>
@@ -268,6 +274,7 @@
     </div>
   </header>
   <div class="toast" id="toast"></div>
+  <div class="pull" id="pull" aria-hidden="true"><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="11" /></svg></div>
   <main class="container" id="app-view"></main>
   <nav class="bottom-nav" aria-label="Hauptnavigation">
     <button class="nav-btn active" data-tab="heute"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l7-6 7 6v7.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5z"/><path d="M8 17v-5h4v5"/></svg><span>Heute</span></button>
@@ -373,7 +380,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2026-12-31-14";
+    const APP_VERSION = "2026-12-31-15";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Typ;Kategorie;Beschreibung;Person;Betrag (€);Konto";
     const SYNC_CONFIG_KEY = "wm_haushaltsbudget_github_v1";
@@ -1660,6 +1667,50 @@
         location.reload();
       } catch (e) {}
     }
+    /* ---------- Herunterziehen am Seitenanfang: sofort abgleichen und neue Fassung holen ---------- */
+    const pullEl = document.getElementById("pull"), pullView = document.getElementById("app-view"), PULL_FULL = 64;
+    let pullStart = null, pullBy = 0, pullBusy = false;
+    function showPull(px) {
+      pullBy = px;
+      pullEl.style.top = `${document.querySelector(".topbar").getBoundingClientRect().bottom + 14}px`;
+      pullEl.style.opacity = Math.min(1, px / 40);
+      pullEl.querySelector("circle").style.strokeDashoffset = 69.1 * (1 - Math.min(1, px / PULL_FULL));
+      pullView.style.transform = px ? `translateY(${px}px)` : "";
+    }
+    async function refreshByPull() {
+      pullBusy = true;
+      showPull(52); pullEl.classList.add("busy");
+      const shown = new Promise(done => setTimeout(done, 600)); // Kurz sichtbar, auch wenn es schnell geht.
+      while (syncRunning) await new Promise(done => setTimeout(done, 100));
+      const ok = await syncNow();
+      await shown;
+      pullEl.classList.remove("busy"); showPull(0);
+      pullBusy = false;
+      showToast(ok ? `Aktualisiert um ${getCurrentTimeStr()}` : syncConfig ? syncStatus.message : "Noch nicht verbunden");
+      updateAppIfNewer();
+    }
+    document.addEventListener("touchstart", (e) => {
+      const free = !pullBusy && e.touches.length === 1 && window.scrollY <= 0 && !document.querySelector(".modal-backdrop.open");
+      pullStart = free ? { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false } : null;
+      pullView.classList.remove("pull-back");
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!pullStart) return;
+      const dx = Math.abs(e.touches[0].clientX - pullStart.x), dy = e.touches[0].clientY - pullStart.y;
+      if (!pullStart.on) {
+        if (dy < 0 || dx > 12 || e.touches.length > 1) { pullStart = null; return; }
+        if (dy < 6) return;
+        pullStart.on = true;
+      }
+      if (e.cancelable) e.preventDefault();
+      showPull(Math.max(0, Math.min(90, (dy - 6) * 0.5)));
+    }, { passive: false });
+    ["touchend", "touchcancel"].forEach(type => document.addEventListener(type, () => {
+      if (!pullStart || !pullStart.on) return;
+      pullStart = null;
+      pullView.classList.add("pull-back");
+      if (type === "touchend" && pullBy >= PULL_FULL) refreshByPull(); else showPull(0);
+    }));
     const balanceModal = document.getElementById("balance-modal"), balanceAccount = document.getElementById("balance-account");
     const balanceAmount = document.getElementById("balance-amount"), balanceMinus = document.getElementById("balance-minus");
     function readBalance() {
