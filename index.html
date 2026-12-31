@@ -380,9 +380,10 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2026-12-31-15";
+    const APP_VERSION = "2026-12-31-16";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
-    const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Typ;Kategorie;Beschreibung;Person;Betrag (€);Konto";
+    // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
+    const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
     const SYNC_CONFIG_KEY = "wm_haushaltsbudget_github_v1";
     const DEFAULT_DATA_REPO = "DrWKisling/Haushaltsbudget-Daten";
     const CSV_FILENAME = "haushaltsbudget.csv";
@@ -592,7 +593,7 @@
       const headerIdx = lines.findIndex(l => l.trim());
       const byId = new Map(), deleted = new Set();
       if (headerIdx < 0) return { txs: [], deleted };
-      const header = splitCsvLine(lines[headerIdx]).map(h => h.toLowerCase());
+      const header = splitCsvLine(lines[headerIdx]).map(h => h.toLowerCase()).map(h => h === "art" ? "typ" : h);
       const col = name => header.indexOf(name);
       const required = ["buchungs-id", "buchungsdatum", "typ", "kategorie", "beschreibung", "person", "betrag (€)"];
       if (required.some(name => col(name) < 0)) throw new Error("CSV: Kopfzeile fehlt oder ist beschädigt");
@@ -652,7 +653,7 @@
     }
     function parseJournal(text) {
       const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
-      if (lines.length && lines[0] !== JOURNAL_HEADER) throw new Error("verlauf.csv ist nicht lesbar");
+      if (lines.length && lines[0].replace(";Typ;", ";Art;") !== JOURNAL_HEADER) throw new Error("verlauf.csv ist nicht lesbar");
       return lines.slice(1).map((line, i) => {
         const [eid, at, action, ...rest] = splitCsvLine(line);
         const tx = parseCsv(`${CSV_HEADER}\n${rest.map(csvField).join(";")}`).txs[0];
@@ -783,7 +784,12 @@
       // Kontostände einzeln abgleichen: Je Konto gilt der zuletzt eingetragene Stand.
       if (local.accounts && remote.accounts) merged.accounts = remote.accounts.map(a => {
         const own = local.accounts.find(x => x.id === a.id);
-        return own && (own.ms || 0) > (a.ms || 0) ? own : a;
+        if (!own || !(own.at || own.history)) return a;
+        const [last, before] = (own.ms || 0) > (a.ms || 0) ? [own, a] : [a, own];
+        const past = new Map([...(a.history || []), ...(own.history || []), ...(before.at ? [before] : [])].map(h => [h.ms || 0, { balance: h.balance, at: h.at, ms: h.ms }]));
+        past.delete(last.ms || 0);
+        const history = [...past.values()].sort((x, y) => (x.ms || 0) - (y.ms || 0));
+        return { ...a, balance: last.balance, at: last.at, ms: last.ms, ...(history.length ? { history } : {}) };
       });
       else if (local.accounts) merged.accounts = local.accounts;
       return merged;
@@ -936,11 +942,12 @@
     // Eine Rechnung für alle Ansichten: Einnahmen minus Fixkosten minus laufende Ausgaben minus Sonderkosten.
     function getMonthSums(ym) {
       const txs = getMonthTransactions(ym), add = list => round2(list.reduce((s, x) => s + x.amount, 0));
-      const extras = sortByDateTimeAsc(state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym));
+      const start = getMonthStart(ym), regular = getIncomes(ym).filter(i => !start || !isInStart(i, start.acc));
+      const extras = sortByDateTimeAsc(state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym && !(start && t.next && (t.account || "konto") === start.acc.id)));
       const specials = txs.filter(t => t.kind === "special");
       const fixed = add(getFixed(ym)), varSpent = add(txs.filter(t => t.kind === "variable")), specialSpent = add(specials), extraIncome = add(extras);
-      const income = round2(getBaseIncome(ym) + extraIncome), available = round2(income - fixed), spent = round2(varSpent + specialSpent);
-      return { txs, extras, specials, fixed, varSpent, specialSpent, extraIncome, income, available, spent, left: round2(available - spent) };
+      const base = add(regular), income = round2((start ? start.amount : 0) + base + extraIncome), available = round2(income - fixed), spent = round2(varSpent + specialSpent);
+      return { txs, start, regular, base, extras, specials, fixed, varSpent, specialSpent, extraIncome, income, available, spent, left: round2(available - spent) };
     }
     function getWasIstWas(tx) {
       if (tx.kind === "income") return tx.next ? "Extra-Einnahme Folgemonat" : "Extra-Einnahme";
@@ -1031,6 +1038,18 @@
       if (key !== acc.at) return key > acc.at;
       const made = /^tx-(\d+)-/.exec(tx.id); // Gleiche Minute: Die Buchungs-ID enthält die genaue Zeit.
       return !!made && Number(made[1]) > (acc.ms || 0);
+    }
+    // Startet das Budget mit einem Konto (budgetFrom), zählt dessen Stand am Monatsanfang statt der Einnahmen,
+    // die kurz vorher schon eingegangen sind. Es gilt der letzte Abgleich vor dem Monat, damit der Startwert danach fest bleibt.
+    // Vor dem 28. des Vormonats wäre der Stand nur geraten, dann rechnet die App mit den regelmäßigen Einnahmen.
+    function isInStart(income, acc) { return income.day >= 28 && (income.account || "konto") === acc.id; }
+    function getMonthStart(ym) {
+      const acc = accounts.find(a => a.budgetFrom && ym >= a.budgetFrom), before = shiftMonth(ym, -1), end = dueDate(before, 31);
+      if (!acc || getTodayStr() < `${before}-28`) return null;
+      const rec = [...(acc.history || []), acc].filter(h => h.at && h.at.slice(0, 10) <= end).sort((a, b) => (b.ms || 0) - (a.ms || 0))[0];
+      if (!rec) return null;
+      const booked = state.transactions.filter(t => t.date <= end && isAfterBalance(t, rec)).reduce((s, t) => s + getAccountDelta(t, acc.id), 0);
+      return { acc, amount: round2(rec.balance + booked + getScheduled(acc.id, rec.at.slice(0, 10), end)), open: getTodayStr() <= end };
     }
     function getAccountParts(acc) {
       const today = getTodayStr();
@@ -1124,7 +1143,7 @@
       // Beide Balken im selben Maßstab, damit man das Verhältnis sieht.
       const costs = round2(fixed + spent), most = Math.max(income, costs) || 1;
       const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
-      const month = `<div class="month">${flow("Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "costs", "out")}
+      const month = `<div class="month">${flow(sums.start ? "Guthaben und Einnahmen" : "Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "costs", "out")}
         ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}</div>`;
       return ring("Ausgaben", formatEurShort(costs), `von ${formatEurShort(income)}`, budgetParts({ available: income, spent: costs, left }), left < 0)
         + list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
@@ -1144,6 +1163,10 @@
 
     /* ---------- Details: ein Blatt für alles, was man antippt ---------- */
     const detailModal = document.getElementById("detail-modal");
+    function startNote({ acc, open }) {
+      const names = getIncomes(state.selectedMonth).filter(i => isInStart(i, acc)).map(i => i.name).join(", ");
+      return [acc.name, names && `${names} schon dabei`, open && "Stand bisher"].filter(Boolean).join(" · ");
+    }
     function getDetail(key) {
       const [type, id] = key.split(/:(.*)/), sums = getMonthSums(state.selectedMonth), { txs } = sums, newest = l => [...l].reverse();
       const rows = (l, hideKind) => l.length ? newest(l).map(t => txRow(t, true, hideKind)).join("") : `<div class="empty-state">Keine Buchungen in diesem Monat.</div>`;
@@ -1157,8 +1180,9 @@
           body: `<select class="select" id="detail-filter" aria-label="Buchungen filtern"><option value="">Alle Kategorien</option>${keys.map(k => `<option value="${escapeHtml(k)}" ${k === pick ? "selected" : ""}>${escapeHtml(found.get(k))}</option>`).join("")}</select>${rows(own, pick.startsWith("cat-") || pick === "special")}` };
       }
       if (type === "special") return { title: "Sonderkosten", value: formatEur(sums.specialSpent), body: rows(sums.specials, true) };
-      if (type === "income") return { title: "Einnahmen", value: formatEur(sums.income),
-        body: list("Regelmäßig", formatEur(getBaseIncome(state.selectedMonth)), getIncomes(state.selectedMonth).map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
+      if (type === "income") return { title: sums.start ? "Guthaben und Einnahmen" : "Einnahmen", value: formatEur(sums.income),
+        body: (sums.start ? list("Guthaben", "", listRow("Kontostand am Monatsanfang", startNote(sums.start), formatEur(sums.start.amount))) : "")
+          + list(sums.start ? "Kommt im Monat dazu" : "Regelmäßig", formatEur(sums.base), sums.regular.map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
           + (sums.extras.length ? list("Sondereinnahmen", formatEur(sums.extraIncome), rows(sums.extras)) : "") };
       if (type === "fix") {
         const f = fixedCosts[Number(id)], ym = state.selectedMonth, skipped = (f.skip || []).includes(ym), month = MONTHS[Number(ym.slice(5)) - 1];
@@ -1409,7 +1433,7 @@
       ], [17, 11, 15, 25, 24, 12, 16, 14, 20]);
     }
     function overviewSheet(wb, txs) {
-      const { extras, specials, fixed: fixedTotal, varSpent, specialSpent, extraIncome, income: totalIncome } = getMonthSums(state.selectedMonth);
+      const { extras, specials, fixed: fixedTotal, varSpent, specialSpent, extraIncome, income: totalIncome, start, regular } = getMonthSums(state.selectedMonth);
       const totalExpenses = fixedTotal + varSpent + specialSpent;
       const line = (label, value, style) => [xlText(label, style), xlEuro(value, style)];
       // Einmalige Posten einzeln mit Herkunft, Datum und Konto
@@ -1429,7 +1453,7 @@
       xlSheet(wb, "Übersicht", [
         [xlText(`Haushaltsbudget ${title}`, XL.title)], [],
         xlHead(["Einnahmen", "Betrag"]),
-        ...getIncomes(state.selectedMonth).map(i => line(i.name, i.amount)), line("Sondereinnahmen", extraIncome), line("Einnahmen gesamt", totalIncome, XL.total), [],
+        ...(start ? [line(`Kontostand am Monatsanfang (${start.acc.name})`, start.amount)] : []), ...regular.map(i => line(i.name, i.amount)), line("Sondereinnahmen", extraIncome), line("Einnahmen gesamt", totalIncome, XL.total), [],
         xlHead(["Ausgaben", "Betrag"]),
         line(`Fixkosten (${getFixed(state.selectedMonth).length} Posten)`, fixedTotal), line("Laufende Ausgaben", varSpent), line("Sonderkosten (einmalig)", specialSpent),
         line("Ausgaben gesamt", totalExpenses, XL.total), [],
@@ -1740,7 +1764,7 @@
       const balance = readBalance();
       if (balance === null) { showToast("Bitte den Stand als Zahl eintragen"); balanceAmount.focus(); return; }
       const stamp = { balance, at: `${getTodayStr()} ${getCurrentTimeStr()}`, ms: Date.now() };
-      state.settings = { ...state.settings, accounts: accounts.map(a => a.id === balanceAccount.value ? { ...a, ...stamp } : a) };
+      state.settings = { ...state.settings, accounts: accounts.map(a => a.id === balanceAccount.value ? { ...a, ...stamp, ...(a.at ? { history: [...(a.history || []), { balance: a.balance, at: a.at, ms: a.ms }] } : {}) } : a) };
       applySettings(); closeBalanceModal(); renderAll(); scheduleSync(); showToast("Stand übernommen");
     });
     const settingsModal = document.getElementById("settings-modal");
