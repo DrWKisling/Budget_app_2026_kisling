@@ -234,7 +234,8 @@
     /* Neue Ausgabe: erst Schnellauswahl, die Notiz-Vorschläge erscheinen sonst */
     .quick-strip:not([hidden]) + form #desc-chips { display: none; }
     .bar-row { padding-bottom: 8px; } .bar { height: 3px; border-radius: 3px; background: var(--border); overflow: hidden; }
-    .bar > div { height: 100%; border-radius: 3px; background: var(--sage); } .bar > .over { background: var(--danger); }
+    .bar > div { height: 100%; border-radius: 3px; background: var(--sage); } .bar.split { background: var(--danger); } .bar.split > div { border-radius: 0; border-right: 2px solid var(--bg); }
+    #detail-filter { margin-bottom: 10px; }
   </style>
 </head>
 <body>
@@ -363,7 +364,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2026-12-31-10";
+    const APP_VERSION = "2026-12-31-11";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Typ;Kategorie;Beschreibung;Person;Betrag (€);Konto";
     const SYNC_CONFIG_KEY = "wm_haushaltsbudget_github_v1";
@@ -1059,9 +1060,10 @@
       const { txs, extras, specials, fixed, varSpent, specialSpent, income, available, spent, left } = getMonthSums(state.selectedMonth);
       const cats = categories.map(c => {
         const used = spentInCategory(txs, c.id), rest = c.budget - used;
-        const pct = c.budget > 0 ? Math.min(100, (used / c.budget) * 100) : used > 0 ? 100 : 0;
+        // Im Budget steht die ganze Breite für das Budget, darüber für die Ausgaben: grün das Budget, rot der Rest.
+        const green = rest < 0 ? (c.budget / used) * 100 : c.budget > 0 ? (used / c.budget) * 100 : 0;
         return `<div class="bar-row">${listRow(c.name, `${formatEurShort(used)} von ${formatEurShort(c.budget)} ausgegeben`, `${rest < 0 ? "−" : ""}${formatEurShort(Math.abs(rest))}`, `data-detail="cat:${escapeHtml(c.id)}"`, rest < 0 ? "over" : "")}
-          <div class="bar"><div class="${rest < 0 ? "over" : ""}" style="width:${pct.toFixed(1)}%"></div></div></div>`;
+          <div class="bar ${rest < 0 ? "split" : ""}"><div style="width:${green.toFixed(1)}%"></div></div></div>`;
       }).join("");
       const month = listRow("Einnahmen", "", formatEur(income), `data-detail="income"`)
         + listRow("Fixkosten", "", `− ${formatEur(fixed)}`, `data-tab="fix"`)
@@ -1089,7 +1091,16 @@
     function getDetail(key) {
       const [type, id] = key.split(/:(.*)/), sums = getMonthSums(state.selectedMonth), { txs } = sums, newest = l => [...l].reverse();
       const rows = (l, hideKind) => l.length ? newest(l).map(t => txRow(t, true, hideKind)).join("") : `<div class="empty-state">Keine Buchungen in diesem Monat.</div>`;
-      if (type === "all") return { title: "Alle Buchungen", body: rows(txs) };
+      if (type === "all") {
+        const key = t => t.kind === "variable" ? `cat-${t.categoryId}` : t.kind === "neutral" ? "income" : t.kind;
+        const label = t => t.kind === "variable" ? getCategoryDisplay(t) : { special: "Sonderkosten", transfer: "Umbuchungen" }[t.kind] || "Einnahmen";
+        const found = new Map(txs.map(t => [key(t), label(t)])), order = [...categories.map(c => `cat-${c.id}`), ...found.keys()];
+        const keys = [...new Set(order)].filter(k => found.has(k)), pick = found.has(id) ? id : "";
+        const own = pick ? txs.filter(t => key(t) === pick) : txs, counted = pick ? own : txs.filter(t => t.kind === "variable" || t.kind === "special");
+        return { title: "Alle Buchungen", value: formatEur(counted.reduce((s, t) => s + t.amount, 0)),
+          sub: `${pick ? "" : "Ausgaben zusammen · "}${own.length} ${own.length === 1 ? "Buchung" : "Buchungen"}`,
+          body: `<select class="select" id="detail-filter" aria-label="Buchungen filtern"><option value="">Alle Kategorien</option>${keys.map(k => `<option value="${escapeHtml(k)}" ${k === pick ? "selected" : ""}>${escapeHtml(found.get(k))}</option>`).join("")}</select>${rows(own, pick.startsWith("cat-") || pick === "special")}` };
+      }
       if (type === "special") return { title: "Sonderkosten", value: formatEur(sums.specialSpent), body: rows(sums.specials, true) };
       if (type === "income") return { title: "Einnahmen", value: formatEur(sums.income),
         body: list("Regelmäßig", formatEur(baseIncome), incomeSources.map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
@@ -1120,6 +1131,7 @@
       detailModal.classList.add("open");
       detailModal.querySelector(".modal-sheet").scrollTop = 0;
     }
+    document.getElementById("detail-body").addEventListener("change", (e) => { if (e.target.id === "detail-filter") openDetail(`all:${e.target.value}`); });
     function closeDetail() { detailModal.classList.remove("open"); }
     document.getElementById("close-detail").addEventListener("click", closeDetail);
     // Ein Listener für alle Zeilen und Knöpfe der Seiten.
