@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kisling" />
+  <title>Kisling</title>
+  <meta name="theme-color" content="#F8F7F4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    @font-face { font-family: "Figtree"; src: url("fonts/figtree-latin-wght-normal.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+    :root {
+      --bg: #F7F7F5;
+      --surface: #FFFFFF;
+      --surface-subtle: #F0F1EE;
+      --border: #E2E4DF;
+      --text: #161817;
+      --text-muted: #6C706D;
+      --sage-bg: #E2EAE4;
+      --sage-text: #234932;
+      --sage: #2B6A44;
+      --gold: #D4AF37;
+      --rust: #B25A2E;
+      --amber: #BD7E24;
+      --danger: #B03D35;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --mono: "Figtree", system-ui, sans-serif;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { overscroll-behavior-y: auto; }
+    body {
+      margin: 0; padding: 0 0 100px 0;
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top, 10px) + 6px) 16px 11px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .k-logo {
+      width: 30px; height: 30px; border-radius: 8px; background: #F4F2EE; border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-title { font-family: var(--mono); font-size: 14px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .month-switcher {
+      display: inline-flex; align-items: center; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 999px; padding: 2px;
+    }
+    .month-btn {
+      width: 28px; height: 28px; border: none; background: transparent; color: var(--text);
+      border-radius: 999px; font-family: var(--mono); font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .month-btn:active { background: var(--surface-subtle); }
+    .month-label { padding: 0 5px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; min-width: 72px; text-align: center; }
+    .sync-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 999px; padding: 6px 11px; font-family: var(--mono); font-size: 11px;
+      font-weight: 600; cursor: pointer; display: inline-flex; align-items: center;
+      gap: 5px; white-space: nowrap; min-height: 32px;
+    }
+    .sync-btn:active { background: var(--surface-subtle); }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+    .sync-dot.ok { background: var(--sage); }
+    .sync-dot.busy { background: var(--gold); }
+    .sync-dot.pending { background: var(--amber); }
+    .sync-dot.error { background: var(--danger); }
+    .container { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+    }
+    .hero-kicker {
+      font-family: var(--mono); font-size: 10.5px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600;
+    }
+    details.income-accordion { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    details.income-accordion summary {
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--sage-text);
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    details.income-accordion summary::-webkit-details-marker { display: none; }
+    details.income-accordion[open] summary .acc-arrow { transform: rotate(180deg); }
+    .acc-arrow { display: inline-block; transition: transform 0.2s ease; font-size: 10px; margin-left: 4px; }
+    .income-note { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+    .quick-strip { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 14px 0; scrollbar-width: none; }
+    .quick-strip::-webkit-scrollbar { display: none; }
+    .del-btn { border: none; background: transparent; color: var(--text-muted); font-family: var(--mono); font-size: 13px; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+    .del-btn:hover { background: var(--surface-subtle); color: var(--danger); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .input, .select { width: 100%; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 16px; font-family: var(--sans); }
+    .input:focus, .select:focus { outline: none; border-color: var(--text); }
+    .amount-input { font-family: var(--mono); font-size: 24px; font-weight: 650; padding: 12px 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .chip { border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text); border-radius: 999px; padding: 5px 10px; font-family: var(--mono); font-size: 11.5px; cursor: pointer; }
+    .chip.active, .chip:active { background: var(--text); color: #FFFFFF; border-color: var(--text); }
+    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius-sm); padding: 11px 14px; font-family: var(--mono); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:disabled { opacity: 0.45; }
+    .btn-primary { background: var(--text); color: #FFFFFF; border-color: var(--text); }
+    .btn-danger { color: var(--danger); border-color: #E8C5C2; }
+    .btn-block { width: 100%; }
+    .btn[hidden] { display: none; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .seg-toggle { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface-subtle); padding: 3px; border-radius: var(--radius-sm); margin-bottom: 12px; gap: 3px; }
+    .seg-btn { border: none; background: transparent; color: var(--text-muted); padding: 7px 6px; border-radius: 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+    .seg-toggle.two { grid-template-columns: 1fr 1fr; }
+    .help-steps { margin: 10px 0 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; }
+    .help-steps li { margin-bottom: 6px; }
+    .seg-btn.active { background: var(--surface); color: var(--text); }
+    .fab {
+      position: fixed; right: 18px; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      width: 50px; height: 50px; border-radius: 50%; background: var(--text); color: #FFFFFF;
+      border: none; box-shadow: 0 6px 20px rgba(22, 24, 23, 0.2); font-family: var(--mono);
+      font-size: 24px; line-height: 1; cursor: pointer; z-index: 25; display: flex; align-items: center; justify-content: center;
+    }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--text-muted); padding: 5px 4px;
+      border-radius: 9px; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 2px; font-family: var(--mono); font-size: 10px; font-weight: 500;
+    }
+    .nav-btn.active { color: var(--text); background: var(--surface-subtle); font-weight: 600; }
+    .nav-icon { display: block; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(22, 24, 23, 0.42); z-index: 40; display: none; align-items: flex-end; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto; background: var(--bg);
+      border-top-left-radius: 18px; border-top-right-radius: 18px;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-title { font-family: var(--mono); font-size: 14.5px; font-weight: 600; }
+    .close-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 10px; font-family: var(--mono); font-size: 11.5px; cursor: pointer; }
+    .toast {
+      position: fixed; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 50%;
+      transform: translateX(-50%) translateY(8px); background: var(--text); color: #FFFFFF;
+      padding: 7px 14px; border-radius: 999px; font-family: var(--mono); font-size: 11px;
+      font-weight: 500; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60; width: max-content; max-width: calc(100vw - 32px); text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .muted { color: var(--text-muted); font-size: 11.5px; }
+    .empty-state { text-align: center; padding: 20px 10px; color: var(--text-muted); font-family: var(--mono); font-size: 12px; }
+    .edit-row { display: grid; grid-template-columns: 1fr 104px 34px; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); align-items: center; }
+    .edit-row.fix { grid-template-columns: 58px 1fr 104px 34px; }
+    .edit-row.fix [data-f=name] { grid-column: 1 / -1; }
+    .edit-row.plain { grid-template-columns: 1fr 104px; font-size: 13px; }
+    .edit-row .input, .edit-row .select { padding: 9px 8px; min-width: 0; }
+    .edit-row [data-f=amount] { text-align: right; font-family: var(--mono); }
+    .edit-row .bad { border-color: var(--danger); }
+   /* Ruhigere Fassung: Schreibmaschinenschrift und Großbuchstaben nur noch bei Beträgen bzw. gar nicht */
+    .hero-kicker { font-family: var(--sans); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .seg-btn, .chip, .btn,
+    .nav-btn, .month-label, .sync-btn, .brand-title, .modal-title, .close-btn, .field label, .empty-state { font-family: var(--sans); letter-spacing: 0; }
+    .field label, details.income-accordion summary { font-family: var(--sans); font-size: 13px; text-transform: none; letter-spacing: 0; }
+    .card { border-color: transparent; padding: 20px; }
+    :root { --bg: #F8F7F4; --border: #E8E6E1; --text: #2A2726; --text-muted: #85807B; --sage: #6F8F7D; --sage-text: #4F6F5D; --amber: #C39A5B; --danger: #A8584B; --surface-subtle: #EFEDE8;
+      --sans: "Figtree", system-ui, sans-serif; }
+    strong, details.income-accordion summary, .btn-primary, .sync-btn { font-weight: 400; }
+    a { color: var(--rust); }
+    body { font-weight: 400; }
+    .amount-input { font-family: var(--sans); font-weight: 300; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; }
+    .hero-kicker, .btn, .chip, .month-label, .seg-btn, .nav-btn, .nav-btn.active, .modal-title { font-weight: 400; }
+    .brand-title { font-family: var(--sans); font-weight: 300; font-size: 18px; }
+    .topbar { border-bottom: none; }
+    .k-logo { border: none; background: transparent; }
+    .month-switcher, .sync-btn { border: none; background: transparent; }
+    .month-label { font-size: 13.5px; }
+    .sync-btn.quiet span + span { display: none; }
+    .card { background: transparent; border: none; border-radius: 0; padding: 0; margin: 0 4px 30px 4px; }
+    .quick-strip { padding: 0 4px 6px 4px; gap: 8px; }
+    .chip { background: transparent; }
+    .fab { width: 48px; height: 48px; font-family: var(--sans); font-weight: 300; box-shadow: 0 4px 14px rgba(42, 39, 38, 0.14); }
+    .bottom-nav { background: var(--bg); }
+    .nav-btn.active { background: transparent; }
+    .nav-icon { stroke-width: 1.2; }
+    .check-row { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 14px; }
+    .check-row input { width: 20px; height: 20px; accent-color: var(--text); }
+ .two-btn .btn { flex: 1; }
+    .edit-row.fix .half { grid-column: span 2; } .edit-row.fix .full { grid-column: 1 / -1; }
+    .edit-row [hidden] { display: none; }
+    .edit-row:not(.fix) [data-f=day] { grid-column: span 2; }
+ .calm-details .sum-row.sub { font-size: 13px; color: var(--text-muted); }
+ .sum-group summary::-webkit-details-marker { display: none; }
+   /* Gemeinsames Schema: Ring, Listen, ein Knopf */
+    body { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+    .container { padding: 8px 24px 24px; }
+    .topbar { padding-left: 20px; padding-right: 14px; }
+    h1.brand-title { margin: 0; font-size: 20px; }
+    .sync-btn { padding: 6px 8px; gap: 8px; color: var(--text-muted); }
+    .ring { position: relative; width: 212px; height: 212px; margin: 14px auto 34px; }
+    .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 3; }
+    .ring-track { stroke: var(--border); } .ring-fill { stroke: var(--sage); stroke-linecap: round; } .ring-fill.over { stroke: var(--danger); }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .ring-label { font-size: 14px; color: var(--text-muted); }
+    .ring-value { font-size: 38px; font-weight: 300; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+    .list { margin-bottom: 30px; }
+    .list-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-muted); padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .row { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 0; border: none; background: none; color: inherit; font: inherit; text-align: left; }
+    button.row { cursor: pointer; } button.row:active { opacity: 0.55; } .row:disabled { opacity: 0.45; }
+    .row-main { display: flex; flex-direction: column; min-width: 0; }
+    .row-name { font-size: 16px; overflow-wrap: anywhere; } .row-sub { font-size: 13px; color: var(--text-muted); }
+    .row-amount { font-size: 16px; white-space: nowrap; } .row-amount.quiet { color: var(--text-muted); } .row-amount.plus { color: var(--sage-text); }
+    .over { color: var(--danger); }
+    .row-total { border-top: 1px solid var(--border); }
+    .container > .btn { margin-top: 0; margin-bottom: 10px; padding: 13px; font-size: 14px; }
+    .detail-value { font-size: 32px; font-weight: 300; } .detail-rows { margin: 16px 0; }
+    .more { margin-bottom: 18px; } .more summary { font-size: 14px; color: var(--text-muted); padding: 8px 0; cursor: pointer; }
+    .bottom-nav { align-items: center; } .fab { position: static; justify-self: center; width: 46px; height: 46px; box-shadow: none; }
+    .nav-btn { font-size: 11px; }
+    .quick-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 0 14px; scrollbar-width: none; } .quick-strip::-webkit-scrollbar { display: none; }
+    .quick-strip[hidden] { display: none; } .quick-strip .chip { flex-shrink: 0; padding: 8px 13px; font-size: 13px; }
+    /* Neue Ausgabe: erst Schnellauswahl, die Notiz-Vorschläge erscheinen sonst */
+    .quick-strip:not([hidden]) + form #desc-chips { display: none; }
+    .bar-row { padding-bottom: 8px; } .bar { height: 3px; border-radius: 3px; background: var(--border); overflow: hidden; }
+    .bar > div { height: 100%; border-radius: 3px; background: var(--sage); } .bar > .over { background: var(--danger); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="k-logo" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 100 100"><path d="M75.3 17.5L74.4 18.7L73.6 19.8L72.7 20.9L71.8 22.0L71.0 23.1L70.1 24.1L69.2 25.2L68.2 26.2L67.3 27.2L66.4 28.2L65.5 29.2L64.5 30.2L63.6 31.2L62.6 32.2L61.6 33.1L60.7 34.1L59.7 35.0L58.7 35.9L57.7 36.8L56.7 37.7L55.7 38.6L54.7 39.4L53.7 40.3L52.7 41.1L51.7 42.0L50.6 42.8L49.6 43.6L48.5 44.4L47.5 45.1L46.4 45.9L45.4 46.7L44.3 47.4L43.2 48.1L42.1 48.8L41.0 49.5L39.9 50.2L38.8 50.9L37.7 51.5L36.6 52.1L35.5 52.7L36.5 55.3L37.8 54.8L39.1 54.3L40.3 53.8L41.5 53.3L42.8 52.7L44.0 52.1L45.2 51.5L46.4 50.8L47.6 50.1L48.8 49.4L49.9 48.7L51.1 48.0L52.2 47.2L53.3 46.4L54.5 45.5L55.5 44.7L56.6 43.8L57.7 42.9L58.7 42.0L59.8 41.1L60.8 40.1L61.8 39.1L62.8 38.1L63.7 37.1L64.7 36.0L65.6 35.0L66.5 33.9L67.4 32.8L68.3 31.7L69.2 30.5L70.0 29.4L70.8 28.2L71.6 27.1L72.4 25.9L73.2 24.7L73.9 23.4L74.7 22.2L75.4 21.0L76.1 19.7L76.7 18.5ZM20.2 43.8L20.8 43.8L21.4 43.8L22.0 43.8L22.6 43.8L23.2 43.8L23.8 43.8L24.5 43.8L25.1 43.8L25.7 43.9L26.3 43.9L26.9 43.9L27.5 43.9L28.1 44.0L28.7 44.0L29.3 44.0L29.9 44.0L30.6 44.0L31.2 44.0L31.8 44.0L32.4 44.0L33.0 44.0L33.7 44.0L34.3 44.0L34.9 44.0L35.5 44.0L36.2 43.9L36.8 43.9L37.4 43.8L38.1 43.8L38.7 43.7L39.4 43.6L40.0 43.5L40.6 43.4L41.3 43.3L41.9 43.2L42.6 43.0L43.2 42.9L43.8 42.7L44.5 42.6L45.1 42.4L44.9 40.8L44.3 40.8L43.6 40.8L43.0 40.8L42.4 40.7L41.7 40.7L41.1 40.7L40.5 40.6L39.9 40.6L39.2 40.6L38.6 40.5L38.0 40.5L37.4 40.4L36.8 40.4L36.1 40.4L35.5 40.3L34.9 40.3L34.3 40.3L33.7 40.3L33.0 40.3L32.4 40.3L31.8 40.3L31.2 40.3L30.5 40.3L29.9 40.3L29.3 40.3L28.6 40.4L28.0 40.4L27.4 40.5L26.7 40.6L26.1 40.7L25.5 40.8L24.8 40.9L24.2 41.0L23.6 41.1L23.0 41.3L22.3 41.4L21.7 41.6L21.1 41.8L20.5 42.0L19.8 42.2ZM20.2 52.8L20.7 52.8L21.3 52.8L21.9 52.8L22.4 52.8L23.0 52.8L23.6 52.8L24.1 52.8L24.7 52.8L25.2 52.9L25.8 52.9L26.3 52.9L26.9 52.9L27.5 53.0L28.0 53.0L28.6 53.0L29.1 53.0L29.7 53.0L30.3 53.0L30.8 53.0L31.4 53.0L32.0 53.0L32.6 53.0L33.1 53.0L33.7 53.0L34.3 53.0L34.9 52.9L35.5 52.9L36.0 52.8L36.6 52.8L37.2 52.7L37.8 52.6L38.4 52.5L39.0 52.4L39.6 52.3L40.2 52.2L40.8 52.0L41.4 51.9L41.9 51.7L42.5 51.6L43.1 51.4L42.9 49.8L42.3 49.8L41.7 49.8L41.1 49.8L40.6 49.7L40.0 49.7L39.4 49.7L38.8 49.6L38.3 49.6L37.7 49.6L37.1 49.5L36.6 49.5L36.0 49.4L35.4 49.4L34.8 49.4L34.3 49.3L33.7 49.3L33.1 49.3L32.6 49.3L32.0 49.3L31.4 49.3L30.8 49.3L30.3 49.3L29.7 49.3L29.1 49.3L28.5 49.3L27.9 49.4L27.4 49.4L26.8 49.5L26.2 49.6L25.6 49.7L25.0 49.8L24.4 49.9L23.9 50.0L23.3 50.1L22.7 50.3L22.1 50.4L21.5 50.6L21.0 50.8L20.4 51.0L19.8 51.2Z" fill="#b25a2e"/><path d="M34.8 16.6L34.3 18.2L33.9 19.7L33.4 21.3L33.0 22.9L32.6 24.6L32.2 26.2L31.9 27.9L31.5 29.5L31.2 31.2L31.0 32.9L30.7 34.6L30.5 36.3L30.3 38.0L30.1 39.7L29.9 41.4L29.8 43.1L29.7 44.8L29.7 46.6L29.6 48.3L29.6 50.0L29.6 51.8L29.6 53.5L29.7 55.2L29.7 57.0L29.8 58.7L30.0 60.4L30.1 62.2L30.3 63.9L30.5 65.6L30.7 67.3L30.9 69.0L31.1 70.7L31.4 72.4L31.7 74.1L32.0 75.8L32.3 77.5L32.6 79.2L32.9 80.8L33.3 82.5L33.6 84.1L36.4 83.9L36.4 82.2L36.5 80.5L36.6 78.9L36.7 77.2L36.7 75.5L36.8 73.8L36.9 72.1L37.0 70.5L37.1 68.8L37.1 67.1L37.2 65.4L37.3 63.7L37.4 62.0L37.5 60.3L37.6 58.6L37.6 56.9L37.7 55.3L37.8 53.6L37.9 51.9L37.9 50.2L38.0 48.5L38.0 46.9L38.1 45.2L38.2 43.5L38.2 41.9L38.3 40.2L38.3 38.5L38.4 36.9L38.4 35.2L38.5 33.6L38.5 32.0L38.6 30.3L38.6 28.7L38.7 27.1L38.8 25.4L38.8 23.8L38.9 22.2L39.0 20.6L39.1 19.0L39.2 17.4ZM41.4 50.8L42.0 51.5L42.5 52.3L43.1 53.2L43.7 54.1L44.2 55.1L44.8 56.0L45.4 57.1L46.0 58.1L46.6 59.2L47.2 60.3L47.9 61.4L48.6 62.6L49.3 63.7L50.1 64.9L50.9 66.0L51.7 67.1L52.6 68.3L53.5 69.4L54.5 70.5L55.5 71.6L56.6 72.6L57.7 73.6L58.8 74.6L60.0 75.5L61.3 76.4L62.6 77.2L63.9 77.9L65.3 78.6L66.8 79.2L68.2 79.7L69.7 80.2L71.3 80.5L72.8 80.8L74.4 80.9L76.0 81.0L77.6 81.0L79.2 80.9L80.8 80.7L82.5 80.4L84.1 80.0L83.9 78.0L82.3 78.0L80.8 77.8L79.3 77.6L77.9 77.3L76.6 76.9L75.4 76.4L74.2 75.9L73.0 75.3L71.9 74.7L70.9 74.0L69.9 73.3L68.9 72.5L67.9 71.8L67.0 71.0L66.1 70.1L65.1 69.3L64.2 68.4L63.3 67.5L62.4 66.6L61.5 65.7L60.6 64.8L59.7 63.8L58.7 62.9L57.8 61.9L56.9 61.0L56.0 60.0L55.0 59.1L54.1 58.2L53.1 57.2L52.1 56.3L51.2 55.5L50.2 54.6L49.2 53.8L48.3 53.0L47.3 52.3L46.4 51.6L45.4 50.9L44.5 50.3L43.5 49.7L42.6 49.2Z" fill="#1c1a17"/></svg>
+      </div>
+      <h1 class="brand-title" id="page-title">Heute</h1>
+    </div>
+    <div class="header-actions">
+      <div class="month-switcher">
+        <button class="month-btn" id="prev-month" aria-label="Vorheriger Monat">‹</button>
+        <span class="month-label tabular" id="month-label">Dez 2026</span>
+        <button class="month-btn" id="next-month" aria-label="Nächster Monat">›</button>
+      </div>
+      <button class="sync-btn" id="top-sync-btn" data-tab="sync" aria-label="Daten und Abgleich">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-label">Sync</span>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="toast" id="toast"></div>
+  <main class="container" id="app-view"></main>
+  <nav class="bottom-nav" aria-label="Hauptnavigation">
+    <button class="nav-btn active" data-tab="heute"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l7-6 7 6v7.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5z"/><path d="M8 17v-5h4v5"/></svg><span>Heute</span></button>
+    <button class="nav-btn" data-tab="budget"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3v7h7"/></svg><span>Budget</span></button>
+    <button class="fab" id="fab-add" aria-label="Neue Buchung">+</button>
+    <button class="nav-btn" data-tab="konten"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="15" height="11" rx="2"/><path d="M2.500 8.500h15M13 12.500h1.500"/></svg><span>Konten</span></button>
+    <button class="nav-btn" data-tab="fix"><svg class="nav-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5V5M13 2.5V5"/></svg><span>Fixkosten</span></button>
+  </nav>
+  <div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal-sheet">
+      <div class="modal-head"><h2 class="modal-title" id="detail-title"></h2><button class="close-btn" id="close-detail">Schließen</button></div>
+      <div id="detail-body"></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="booking-modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title" id="modal-heading">Neue Buchung</h2>
+        <button class="close-btn" id="close-modal">Schließen</button>
+      </div>
+      <div class="seg-toggle two" id="tx-kind-toggle">
+        <button type="button" class="seg-btn active" data-kind="variable">Ausgabe</button>
+        <button type="button" class="seg-btn" data-kind="special">Sonderkosten</button>
+        <button type="button" class="seg-btn" data-kind="income">Einnahme</button>
+        <button type="button" class="seg-btn" data-kind="transfer">Umbuchung</button>
+      </div>
+      <div class="quick-strip" id="quick-strip" aria-label="Schnellauswahl"></div>
+      <form id="tx-form">
+        <div class="field">
+          <label for="tx-amount">Betrag (€)</label>
+          <input class="input amount-input tabular" id="tx-amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="0,00" required />
+        </div>
+        <div class="field" id="tx-paid-field">
+          <label id="tx-account-label">Bezahlt mit</label>
+          <div class="seg-toggle two" id="tx-account-toggle" role="group" aria-labelledby="tx-account-label" style="margin-bottom:0;"></div>
+        </div>
+        <div class="field" id="tx-from-field"><label for="tx-from">Von</label><select class="select" id="tx-from"></select></div>
+        <div class="field" id="tx-to-field"><label for="tx-to" id="tx-to-label">Nach</label><select class="select" id="tx-to"></select></div>
+        <label class="check-row" id="tx-neutral-field"><input type="checkbox" id="tx-neutral" /><span>Zählt nicht zum Monatsbudget</span></label>
+        <label class="check-row" id="tx-next-field"><input type="checkbox" id="tx-next" /><span>Ist fürs Budget des nächsten Monats, z. B. Gehalt vom 30.</span></label>
+        <div class="field" id="tx-cat-field">
+          <label for="tx-category">Kategorie</label>
+          <select class="select" id="tx-category"></select>
+        </div>
+        <div class="field">
+          <label for="tx-desc">Notiz (optional)</label>
+          <input class="input" id="tx-desc" type="text" placeholder="Zum Beispiel BILLA" />
+          <div class="chips" id="desc-chips"></div>
+        </div>
+        <div class="btn-row">
+          <div class="field" style="flex: 1; min-width: 125px; margin-bottom: 0;">
+            <label for="tx-date">Datum</label>
+            <input class="input tabular" id="tx-date" type="date" required />
+          </div>
+          <div class="field" style="flex: 0.7; min-width: 95px; margin-bottom: 0;">
+            <label for="tx-time">Uhrzeit</label>
+            <input class="input tabular" id="tx-time" type="time" required />
+          </div>
+          <div class="field" style="flex: 1 0 100%; margin-bottom: 0;">
+            <label for="tx-user">Person</label>
+            <select class="select" id="tx-user"></select>
+          </div>
+        </div>
+        <div style="margin-top: 16px;">
+          <button type="submit" class="btn btn-primary btn-block">Speichern</button>
+          <button type="button" class="btn btn-danger btn-block" id="tx-delete-btn" style="margin-top: 8px;" hidden>Buchung löschen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title" id="settings-heading">Werte bearbeiten</h2>
+        <button class="close-btn" id="close-settings">Schließen</button>
+      </div>
+      <form id="settings-form" novalidate></form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="balance-modal" role="dialog" aria-modal="true" aria-labelledby="balance-heading">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 class="modal-title" id="balance-heading">Stand abgleichen</h2>
+        <button class="close-btn" id="close-balance">Schließen</button>
+      </div>
+      <form id="balance-form" novalidate>
+        <div class="field"><label for="balance-account">Konto</label><select class="select" id="balance-account"></select></div>
+        <div class="field"><label for="balance-amount">Echter Stand jetzt (€)</label><input class="input amount-input tabular" id="balance-amount" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" /></div>
+        <label class="check-row"><input type="checkbox" id="balance-minus" /><span>Konto ist im Minus</span></label>
+        <p class="muted" id="balance-hint"></p>
+        <button type="submit" class="btn btn-primary btn-block">Stand übernehmen</button>
+      </form>
+    </div>
+  </div>
+  <script src="xlsx.full.min.js"></script>
+  <script>
+    // Einkommen, Fixkosten, Töpfe und Personen stehen nicht im Code, sondern in der
+    // privaten einstellungen.json im Daten-Repository (siehe applySettings).
+    let categories = [], people = [], quickPresets = [], incomeSources = [], fixedCosts = [];
+    let incomeNote = "", baseIncome = 0;
+    const DEFAULT_ACCOUNTS = [{ id: "konto", name: "Konto", group: "Alltag" }, { id: "cash", name: "Bargeld", group: "Alltag" }];
+    let accounts = DEFAULT_ACCOUNTS;
+    const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
+    const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
+    const APP_VERSION = "2026-12-31-10";
+    const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
+    const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Typ;Kategorie;Beschreibung;Person;Betrag (€);Konto";
+    const SYNC_CONFIG_KEY = "wm_haushaltsbudget_github_v1";
+    const DEFAULT_DATA_REPO = "DrWKisling/Haushaltsbudget-Daten";
+    const CSV_FILENAME = "haushaltsbudget.csv";
+    const SETTINGS_FILENAME = "einstellungen.json";
+    const JOURNAL_FILENAME = "verlauf.csv";
+
+    function getCurrentMonthKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+    function getTodayStr() {
+      return `${getCurrentMonthKey()}-${String(new Date().getDate()).padStart(2, "0")}`;
+    }
+    function escapeHtml(val) {
+      return String(val ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+    function formatMonthLabel(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString("de-AT", { month: "short", year: "numeric" });
+    }
+    function formatFixedDate(ym, day) {
+      const [, m] = ym.split("-");
+      return `${String(day).padStart(2, "0")}.${m}.`;
+    }
+    function shiftMonth(ym, delta) {
+      const [y, m] = ym.split("-").map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+    function formatEur(val) {
+      return (Number(val) || 0).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+    function formatEurShort(val) {
+      return Math.round(Number(val) || 0).toLocaleString("de-AT") + " €";
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+    function isValidTransaction(t) {
+      if (!t || typeof t !== "object") return false;
+      const id = String(t.id || "");
+      const desc = String(t.description || "").trim();
+      const amt = Number(t.amount);
+      if (id.startsWith("sync-") || id.startsWith("del-") || desc === "Sync-Abgleich") return false;
+      if (Number.isNaN(amt) || amt <= 0) return false;
+      return true;
+    }
+    function sortByDateTimeAsc(list) {
+      return [...list].sort((a, b) => {
+        const ka = `${a.date || "0000-00-00"} ${a.time || "00:00"} ${a.id || ""}`;
+        const kb = `${b.date || "0000-00-00"} ${b.time || "00:00"} ${b.id || ""}`;
+        return ka < kb ? -1 : ka > kb ? 1 : 0;
+      });
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const deletedSet = new Set(Array.isArray(parsed.deletedIds) ? parsed.deletedIds : []);
+          const cleanTxs = Array.isArray(parsed.transactions)
+            ? parsed.transactions.filter(t => isValidTransaction(t) && !deletedSet.has(t.id))
+            : [];
+          return {
+            selectedMonth: getCurrentMonthKey(),
+            activeTab: "heute",
+            transactions: cleanTxs,
+            deletedIds: Array.from(deletedSet),
+            syncBase: parsed.syncBase && typeof parsed.syncBase === "object" ? parsed.syncBase : null,
+            journal: Array.isArray(parsed.journal) ? parsed.journal : [],
+            settings: parsed.settings || null,
+            settingsBase: parsed.settingsBase || null
+          };
+        }
+      } catch (e) {}
+      return { selectedMonth: getCurrentMonthKey(), activeTab: "heute", transactions: [], deletedIds: [], syncBase: null, journal: [], settings: null, settingsBase: null };
+    }
+    function saveState() {
+      const { transactions, deletedIds, syncBase, journal, settings, settingsBase } = state;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions, deletedIds, syncBase, journal, settings, settingsBase }));
+    }
+    let state = loadState();
+    const SETTINGS_SECTIONS = ["incomes", "incomeNote", "fixedCosts", "categories", "people", "presets"];
+    function parseSettings(text) {
+      let raw;
+      try { raw = JSON.parse(text.replace(/^\uFEFF/, "")); } catch (e) { throw new Error("einstellungen.json ist nicht lesbar"); }
+      const lists = ["incomes", "fixedCosts", "categories", "people", "presets"];
+      if (!raw || lists.some(k => !Array.isArray(raw[k])) || !raw.categories.length || !raw.people.length) throw new Error("einstellungen.json ist unvollständig");
+      const badNumber = [...raw.incomes, ...raw.fixedCosts].some(x => !Number.isFinite(x.amount))
+        || [...raw.categories, ...raw.people].some(x => !Number.isFinite(x.budget))
+        || (raw.accounts || []).some(x => x.balance !== undefined && !Number.isFinite(x.balance));
+      if (badNumber) throw new Error("einstellungen.json: Betrag nicht lesbar");
+      return raw;
+    }
+    function applySettings() {
+      const s = state.settings;
+      incomeSources = s ? s.incomes : [];
+      incomeNote = s ? s.incomeNote || "" : "";
+      fixedCosts = s ? s.fixedCosts : [];
+      categories = s ? s.categories : [];
+      people = s ? s.people : [];
+      quickPresets = s ? s.presets : [];
+      accounts = s && Array.isArray(s.accounts) && s.accounts.length ? s.accounts : DEFAULT_ACCOUNTS;
+      baseIncome = Math.round(incomeSources.reduce((sum, i) => sum + i.amount, 0) * 100) / 100;
+      document.getElementById("tx-user").innerHTML = people.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join("");
+    }
+    applySettings();
+    let modalKind = "variable";
+    let fixByDate = false;
+
+    function normalizeKind(rawKind) {
+      const k = (rawKind || "").toLowerCase();
+      if (k === "neutral" || k.includes("ohne budget")) return "neutral";
+      if (k === "income" || k.includes("einnahme")) return "income";
+      if (k === "transfer" || k.includes("umbuchung")) return "transfer";
+      if (k === "special" || k.includes("sonder")) return "special";
+      return "variable";
+    }
+    function resolveCategoryId(rawCat) {
+      if (!rawCat) return "other_household";
+      const clean = rawCat.trim();
+      const byId = categories.find(c => c.id === clean);
+      if (byId) return byId.id;
+      const byName = categories.find(c => c.name.toLowerCase() === clean.toLowerCase());
+      if (byName) return byName.id;
+      if (clean.toLowerCase().includes("sonder")) return "special";
+      if (clean.toLowerCase().includes("einnahme")) return "income";
+      return clean; // Unbekannte Kategorie unverändert behalten
+    }
+    // In der CSV heißen die beiden Alltagskonten immer "Konto" und "Cash", alle anderen wie in den Einstellungen.
+    function accountCode(id) { return id === "konto" ? "Konto" : id === "cash" ? "Cash" : accountName(id); }
+    function accountName(id) { const a = accounts.find(x => x.id === id); return a ? a.name : id; }
+    function resolveAccount(raw) {
+      const clean = (raw || "").trim(), found = accounts.find(a => a.id === clean || a.name.toLowerCase() === clean.toLowerCase());
+      if (found) return found.id;
+      if (/^(cash|bargeld)/i.test(clean)) return "cash";
+      return !clean || /^konto/i.test(clean) ? "konto" : clean; // Unbekanntes Konto unverändert behalten
+    }
+    function parseAccounts(raw, kind) {
+      if (kind !== "transfer") return { account: resolveAccount(raw) };
+      const parts = raw.split(/ an /);
+      if (parts.length !== 2) return /^cash/i.test(raw) ? { account: "cash", to: "konto" } : { account: "konto", to: "cash" };
+      return { account: resolveAccount(parts[0]), to: resolveAccount(parts[1]) };
+    }
+    function normalizeDate(rawDate) {
+      const d = (rawDate || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+      const m = d.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+      return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
+    }
+    function normalizeTime(rawTime) {
+      const m = (rawTime || "").trim().match(/^(\d{1,2}):(\d{2})(:\d{2})?$/);
+      return m ? `${m[1].padStart(2, "0")}:${m[2]}` : "00:00";
+    }
+    function parseAmount(raw) {
+      const clean = (raw || "").replace(/[€\s]/g, "");
+      return Number(clean.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(clean) ? clean.replace(/\./g, "").replace(",", ".") : clean || NaN);
+    }
+
+    /* ---------- CSV ---------- */
+    function csvField(val) {
+      const v = String(val ?? "").replace(/[\r\n]+/g, " ").trim();
+      return /[;"]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+    }
+    function formatTxAsCsvRow(tx) {
+      return [
+        tx.id, tx.date, tx.time || "00:00", getWasIstWas(tx), getCategoryDisplay(tx), tx.description,
+        tx.user, Number(tx.amount).toFixed(2).replace(".", ","), getAccountDisplay(tx, accountCode)
+      ].map(csvField).join(";");
+    }
+    // Mit UTF-8-BOM, damit Excel die Umlaute erkennt.
+    function buildFullSortedCsv(txs) {
+      return "\uFEFF" + [CSV_HEADER, ...sortByDateTimeAsc(txs).map(formatTxAsCsvRow)].join("\r\n") + "\r\n";
+    }
+    function splitCsvLine(line) {
+      const out = [];
+      let cur = "", quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quoted) {
+          if (ch !== '"') cur += ch;
+          else if (line[i + 1] === '"') { cur += '"'; i++; }
+          else quoted = false;
+        } else if (ch === '"' && !cur) quoted = true;
+        else if (ch === ";") { out.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+    function hashId(text) {
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+      return "xl-" + (h >>> 0).toString(36);
+    }
+    // Liest das aktuelle Format (9 Spalten) und die alten ohne Konto bzw. ohne Uhrzeit.
+    // Unlesbare Zeilen brechen ab, damit der nächste Sync sie nicht stillschweigend entfernt.
+    function parseCsv(text) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+      const headerIdx = lines.findIndex(l => l.trim());
+      const byId = new Map(), deleted = new Set();
+      if (headerIdx < 0) return { txs: [], deleted };
+      const header = splitCsvLine(lines[headerIdx]).map(h => h.toLowerCase());
+      const col = name => header.indexOf(name);
+      const required = ["buchungs-id", "buchungsdatum", "typ", "kategorie", "beschreibung", "person", "betrag (€)"];
+      if (required.some(name => col(name) < 0)) throw new Error("CSV: Kopfzeile fehlt oder ist beschädigt");
+      const legacy = col("konto") < 0;
+      lines.forEach((line, idx) => {
+        if (idx <= headerIdx) return;
+        const parts = splitCsvLine(line);
+        if (!parts.some(Boolean)) return;
+        const get = name => parts[col(name)] || "";
+        let id = get("buchungs-id");
+        const typ = get("typ"), description = get("beschreibung");
+        const amount = parseAmount(get("betrag (€)"));
+        if (id.startsWith("sync-") || description === "Sync-Abgleich") return;
+        if (id.startsWith("del-") || typ.toLowerCase().includes("gelöscht") || (legacy && amount < 0)) {
+          deleted.add(id.replace(/^del-/, ""));
+          return;
+        }
+        if (legacy && !(amount > 0)) return;
+        const date = normalizeDate(get("buchungsdatum"));
+        if (!date) throw new Error(`CSV Zeile ${idx + 1}: Datum nicht lesbar`);
+        if (!(amount > 0)) throw new Error(`CSV Zeile ${idx + 1}: Betrag nicht lesbar`);
+        const kind = normalizeKind(typ);
+        const { account, to } = parseAccounts(get("konto"), kind);
+        const tx = {
+          id, date, time: normalizeTime(get("uhrzeit")), kind,
+          categoryId: kind === "variable" ? resolveCategoryId(get("kategorie")) : kind,
+          description, user: get("person") || (people[0] ? people[0].name : ""), account, ...(to ? { to } : {}), ...(kind === "income" && /folgemonat/i.test(typ) ? { next: true } : {}), amount: Number(amount.toFixed(2))
+        };
+        // Von Hand ergänzte oder kopierte Excel-Zeilen bekommen eine auf jedem Gerät gleiche ID.
+        if (!id || (byId.has(id) && formatTxAsCsvRow(byId.get(id)) !== formatTxAsCsvRow(tx))) {
+          tx.id = id = hashId(formatTxAsCsvRow({ ...tx, id }));
+        }
+        byId.set(id, tx);
+      });
+      deleted.forEach(id => byId.delete(id));
+      return { txs: Array.from(byId.values()), deleted };
+    }
+    function decodeCsvBytes(bytes) {
+      try { return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); }
+      catch (e) { return new TextDecoder("windows-1252").decode(bytes); }
+    }
+
+    /* ---------- Verlauf: jeder Vorgang wird angehängt und nie geändert ---------- */
+    const JOURNAL_HEADER = `Vorgangs-ID;Zeitpunkt;Vorgang;${CSV_HEADER}`;
+    function logEvent(action, tx) {
+      const at = `${getTodayStr()} ${getCurrentTimeStr()}:${String(new Date().getSeconds()).padStart(2, "0")}`;
+      state.journal.push({ eid: `v-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at, action, tx: { ...tx } });
+    }
+    function sortJournal(events) {
+      return [...events].sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : a.eid < b.eid ? -1 : a.eid > b.eid ? 1 : 0);
+    }
+    function mergeJournals(a, b) {
+      return sortJournal(new Map([...a, ...b].map(e => [e.eid, e])).values());
+    }
+    function journalToText(events) {
+      return "\uFEFF" + [JOURNAL_HEADER, ...events.map(e => [e.eid, e.at, e.action].map(csvField).join(";") + ";" + formatTxAsCsvRow(e.tx))].join("\r\n") + "\r\n";
+    }
+    function parseJournal(text) {
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+      if (lines.length && lines[0] !== JOURNAL_HEADER) throw new Error("verlauf.csv ist nicht lesbar");
+      return lines.slice(1).map((line, i) => {
+        const [eid, at, action, ...rest] = splitCsvLine(line);
+        const tx = parseCsv(`${CSV_HEADER}\n${rest.map(csvField).join(";")}`).txs[0];
+        if (!eid || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(at) || !tx) throw new Error(`verlauf.csv Zeile ${i + 2} ist nicht lesbar`);
+        return { eid, at, action, tx };
+      });
+    }
+    // Buchungen, deren letzter Vorgang eine Löschung ist.
+    function getDeletedIds(events) {
+      const last = new Map(sortJournal(events).map(e => [e.tx.id, e.action]));
+      return new Set([...last.keys()].filter(id => last.get(id) === "Gelöscht"));
+    }
+    async function syncJournal(epoch) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 300 * attempt + Math.random() * 500));
+        const file = await readRemoteFile(JOURNAL_FILENAME);
+        if (epoch !== syncEpoch) return;
+        const remote = parseJournal(file.text), merged = mergeJournals(remote, state.journal);
+        if (merged.length > remote.length) {
+          if (!await writeRemoteFile(JOURNAL_FILENAME, journalToText(merged), file.sha)) continue;
+          if (epoch !== syncEpoch) return;
+        }
+        state.journal = mergeJournals(merged, state.journal);
+        saveState();
+        return;
+      }
+      throw new Error("Datei wird gerade oft geändert. Gleich erneut versuchen.");
+    }
+
+    /* ---------- Sync über die GitHub REST API ---------- */
+    let syncConfig = null;
+    try { syncConfig = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY)); } catch (e) {}
+    let syncStatus = { state: "idle", message: "" };
+    let syncRunning = false, syncQueued = false, syncTimer = null;
+    let syncEpoch = 0; // Wird erhöht, wenn ein laufender Sync sein Ergebnis nicht mehr übernehmen darf.
+
+    function rowsById(txs) {
+      return Object.fromEntries(txs.map(t => [t.id, formatTxAsCsvRow(t)]));
+    }
+    function countUnsynced() {
+      const base = state.syncBase || {}, local = rowsById(state.transactions);
+      return new Set([...Object.keys(base), ...Object.keys(local)].filter(id => base[id] !== local[id])).size
+        + (JSON.stringify(state.settings) !== JSON.stringify(state.settingsBase) ? 1 : 0);
+    }
+    // Drei-Wege-Abgleich: base ist der Stand des letzten Syncs. So lässt sich unterscheiden,
+    // ob eine Buchung auf der einen Seite neu ist oder auf der anderen gelöscht wurde.
+    // Ohne base (erster Sync) wird vereinigt.
+    // journalDeleted verhindert, dass ein neu verbundenes Gerät Gelöschtes wieder hochlädt.
+    function mergeTransactions(base, local, remote, deletedIds, journalDeleted = new Set()) {
+      const baseRows = base || {}, deleted = new Set(deletedIds);
+      const localById = new Map(local.map(t => [t.id, t])), remoteById = new Map(remote.map(t => [t.id, t]));
+      const merged = [];
+      for (const id of new Set([...localById.keys(), ...remoteById.keys()])) {
+        const l = localById.get(id), r = remoteById.get(id), b = baseRows[id];
+        const lRow = l && formatTxAsCsvRow(l), rRow = r && formatTxAsCsvRow(r);
+        let pick;
+        if (b === undefined) pick = (!l && deleted.has(id)) || (!r && journalDeleted.has(id)) ? null : r || l;
+        else if (lRow === b) pick = r;
+        else if (rRow === b) pick = l;
+        else pick = r || l;
+        if (pick) merged.push(pick);
+      }
+      return sortByDateTimeAsc(merged);
+    }
+
+    async function githubRequest(path, options = {}, config = syncConfig) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      try {
+        const res = await fetch(`https://api.github.com/repos/${config.repo}${path}`, {
+          ...options,
+          cache: "no-store", // Sonst liefert der Browser bis zu 60 Sekunden alte Stände.
+          signal: ctrl.signal,
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${config.token}`,
+            "X-GitHub-Api-Version": "2022-11-28"
+          }
+        });
+        return { status: res.status, headers: res.headers, body: await res.json().catch(() => ({})) };
+      } catch (e) {
+        throw new Error("Keine Verbindung. Wird automatisch nachgeholt.");
+      } finally { clearTimeout(timer); }
+    }
+    function githubError(res) {
+      if (res.status === 401) return new Error("Token ungültig oder abgelaufen");
+      if (res.status === 429 || (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0")) return new Error("GitHub-Limit erreicht. Später erneut.");
+      if (res.status === 403) return new Error("Token darf nicht schreiben (Contents: Read and write fehlt)");
+      if (res.status === 404) return new Error("Repository nicht gefunden oder Token ohne Zugriff");
+      return new Error(`GitHub-Fehler ${res.status}`);
+    }
+    function base64ToBytes(b64) {
+      return Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0));
+    }
+    function textToBase64(text) {
+      let bin = "";
+      new TextEncoder().encode(text).forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+    async function readRemoteFile(name) {
+      const res = await githubRequest(`/contents/${name}`);
+      if (res.status === 404) return { sha: null, text: "" };
+      if (res.status !== 200) throw githubError(res);
+      let file = res.body;
+      if (file.encoding !== "base64") { // Dateien über 1 MB liefert GitHub nur als Blob.
+        const blob = await githubRequest(`/git/blobs/${file.sha}`);
+        if (blob.status !== 200) throw githubError(blob);
+        file = blob.body;
+      }
+      return { sha: res.body.sha, text: decodeCsvBytes(base64ToBytes(file.content)) };
+    }
+    // Liefert false, wenn das andere Gerät schneller war und neu gelesen werden muss.
+    async function writeRemoteFile(name, text, sha) {
+      const res = await githubRequest(`/contents/${name}`, {
+        method: "PUT",
+        body: JSON.stringify({ message: `${name} synchronisiert`, content: textToBase64(text), ...(sha ? { sha } : {}) })
+      });
+      if (res.status === 409 || res.status === 422) return false;
+      if (res.status !== 200 && res.status !== 201) throw githubError(res);
+      return true;
+    }
+    // Abgleich je Abschnitt: Was lokal geändert wurde, gewinnt, alles andere kommt vom Server.
+    function mergeSettings(base, local, remote) {
+      if (!local || !remote) return remote || local;
+      if (!base) return remote;
+      const merged = { ...remote };
+      SETTINGS_SECTIONS.forEach(k => { if (JSON.stringify(local[k]) !== JSON.stringify(base[k])) merged[k] = local[k]; });
+      // Kontostände einzeln abgleichen: Je Konto gilt der zuletzt eingetragene Stand.
+      if (local.accounts && remote.accounts) merged.accounts = remote.accounts.map(a => {
+        const own = local.accounts.find(x => x.id === a.id);
+        return own && (own.ms || 0) > (a.ms || 0) ? own : a;
+      });
+      else if (local.accounts) merged.accounts = local.accounts;
+      return merged;
+    }
+    function isOlderVersion(own, min) {
+      if (!min) return false;
+      const a = own.split("-").map(Number), b = min.split("-").map(Number), i = b.findIndex((n, k) => n !== a[k]);
+      return i >= 0 && (a[i] || 0) < b[i];
+    }
+    function settingsToText(settings) { return JSON.stringify(settings, null, 2) + "\n"; }
+    async function syncSettings(epoch) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 300 * attempt + Math.random() * 500));
+        const file = await readRemoteFile(SETTINGS_FILENAME);
+        if (epoch !== syncEpoch) return;
+        const remote = file.text.trim() ? parseSettings(file.text) : null;
+        const local = state.settings;
+        const merged = mergeSettings(state.settingsBase, local, remote);
+        if (!merged) throw new Error("einstellungen.json fehlt im Daten-Repository");
+        // Eine alte App-Fassung kennt neue Angaben nicht und würde sie beim Hochladen verlieren.
+        if (remote && isOlderVersion(APP_VERSION, remote.minVersion)) {
+          updateAppIfNewer();
+          throw new Error("Neue App-Version verfügbar. Bitte App schließen und neu öffnen.");
+        }
+        if (JSON.stringify(merged) !== JSON.stringify(remote)) {
+          if (!await writeRemoteFile(SETTINGS_FILENAME, settingsToText(merged), file.sha)) continue;
+          if (epoch !== syncEpoch) return;
+        }
+        state.settings = mergeSettings(local, state.settings, merged);
+        state.settingsBase = merged;
+        applySettings();
+        saveState();
+        return;
+      }
+      throw new Error("Datei wird gerade oft geändert. Gleich erneut versuchen.");
+    }
+
+    async function runSync(epoch) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        if (attempt) await new Promise(r => setTimeout(r, 300 * attempt + Math.random() * 500));
+        const remote = await readRemoteFile(CSV_FILENAME);
+        if (epoch !== syncEpoch) return;
+        const parsed = parseCsv(remote.text);
+        const local = state.transactions.slice(), localDeleted = state.deletedIds.slice();
+        // Fehlt die Datei oder ist sie leer, wird sie neu angelegt statt lokal alles zu löschen.
+        const base = remote.text.trim() ? state.syncBase : null;
+        const merged = mergeTransactions(base, local, parsed.txs, [...localDeleted, ...parsed.deleted], getDeletedIds(state.journal))
+          .filter(t => !parsed.deleted.has(t.id));
+        const text = buildFullSortedCsv(merged);
+        if (text !== remote.text) {
+          if (parseCsv(text).txs.length !== merged.length) throw new Error("Interner Prüffehler, nichts hochgeladen");
+          // Das andere Gerät war schneller: neu lesen, neu abgleichen, erneut versuchen.
+          if (!await writeRemoteFile(CSV_FILENAME, text, remote.sha)) continue;
+          if (epoch !== syncEpoch) return;
+        }
+        // Was während des Syncs lokal geändert wurde, bleibt erhalten.
+        state.transactions = mergeTransactions(rowsById(local), state.transactions, merged, []);
+        // Gelöschtes bleibt vermerkt, falls ein lange nicht synchronisiertes Gerät es erneut hochlädt.
+        const kept = new Set(state.transactions.map(t => t.id));
+        state.deletedIds = state.deletedIds.filter(id => !kept.has(id));
+        state.syncBase = rowsById(merged);
+        saveState();
+        return;
+      }
+      throw new Error("Datei wird gerade oft geändert. Gleich erneut versuchen.");
+    }
+    async function syncNow() {
+      clearTimeout(syncTimer);
+      if (!syncConfig) return false;
+      if (syncRunning) { syncQueued = true; return false; }
+      syncRunning = true; syncQueued = false;
+      const epoch = syncEpoch, snapshot = () => JSON.stringify([state.transactions, state.settings]), before = snapshot();
+      syncStatus = { state: "busy", message: "Synchronisiert …" };
+      updateSyncStatus();
+      try {
+        await syncSettings(epoch); // Zuerst, weil die CSV die Kategorien daraus braucht.
+        if (epoch === syncEpoch) await syncJournal(epoch);
+        if (epoch === syncEpoch) await runSync(epoch);
+        syncStatus = { state: "ok", message: `Zuletzt synchronisiert um ${getCurrentTimeStr()}` };
+      } catch (e) {
+        syncStatus = { state: "error", message: e.message };
+      }
+      syncRunning = false;
+      if (epoch !== syncEpoch) { syncStatus = { state: "idle", message: "" }; syncQueued = true; }
+      if (snapshot() !== before) refreshAfterSync(); else updateSyncStatus();
+      if (syncQueued && syncStatus.state !== "error") scheduleSync();
+      return syncStatus.state === "ok";
+    }
+    function scheduleSync() {
+      clearTimeout(syncTimer);
+      updateSyncStatus();
+      if (syncConfig) syncTimer = setTimeout(syncNow, 800);
+    }
+    function refreshAfterSync() {
+      const active = document.activeElement;
+      const typing = active && active.tagName === "INPUT" && document.getElementById("app-view").contains(active);
+      if (!typing) renderAll();
+      updateSyncStatus();
+    }
+    function updateSyncStatus() {
+      const pending = countUnsynced();
+      let dot = syncStatus.state === "idle" ? "" : syncStatus.state, label = "Sync";
+      let message = syncStatus.message || "Noch nicht synchronisiert";
+      if (!syncConfig) { dot = ""; label = "Einrichten"; message = "Nicht verbunden. Buchungen liegen nur auf diesem Gerät."; }
+      else if (dot === "error") label = "Fehler";
+      else if (dot !== "busy" && pending) dot = "pending";
+      if (syncConfig && pending) message += ` · ${pending} Änderung(en) noch nicht hochgeladen`;
+      document.getElementById("sync-dot").className = `sync-dot ${dot}`;
+      document.getElementById("top-sync-btn").classList.toggle("quiet", label === "Sync");
+      document.getElementById("sync-label").textContent = label;
+      const el = document.getElementById("sync-status");
+      if (el) el.textContent = message;
+    }
+    async function triggerManualSync() {
+      if (!syncConfig) { state.activeTab = "sync"; renderAll(); return; }
+      const ok = await syncNow();
+      if (ok) showToast("Synchronisiert");
+      else if (syncStatus.state === "error") showToast(syncStatus.message);
+    }
+    async function connectGithub(repoInput, token) {
+      const repo = repoInput.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/(\.git)?\/*$/, "");
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("Repository bitte als Name/Repository angeben");
+      if (!token) throw new Error("Bitte das Token einfügen");
+      const config = { repo, token };
+      const res = await githubRequest("", {}, config);
+      if (res.status !== 200) throw githubError(res);
+      if (res.body.private !== true && !confirm("Achtung: Dieses Repository ist öffentlich. Jeder im Internet könnte eure Buchungen lesen. Trotzdem verwenden?")) return false;
+      if (!syncConfig || syncConfig.repo !== repo) { state.syncBase = null; state.settingsBase = null; }
+      syncEpoch++;
+      syncConfig = config;
+      localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(config));
+      saveState();
+      return true;
+    }
+    async function importCsvFile(file) {
+      const parsed = parseCsv(decodeCsvBytes(new Uint8Array(await file.arrayBuffer())));
+      const existing = new Set(state.transactions.map(t => t.id)), deleted = new Set([...state.deletedIds, ...getDeletedIds(state.journal)]);
+      const added = parsed.txs.filter(t => !existing.has(t.id) && !deleted.has(t.id));
+      state.transactions = sortByDateTimeAsc([...state.transactions, ...added]);
+      added.forEach(tx => logEvent("Eingelesen", tx));
+      renderAll(); scheduleSync();
+      return added.length;
+    }
+    function getMonthTransactions(ym) {
+      const deletedSet = new Set(state.deletedIds || []);
+      return sortByDateTimeAsc(state.transactions.filter(t => (t.date || "").startsWith(ym) && isValidTransaction(t) && !deletedSet.has(t.id)));
+    }
+    // Einnahmen wie das Gehalt vom 30. können zum Budget des nächsten Monats zählen.
+    function getBudgetMonth(tx) { const ym = (tx.date || "").slice(0, 7); return tx.next ? shiftMonth(ym, 1) : ym; }
+    // Eine Rechnung für alle Ansichten: Einnahmen minus Fixkosten minus laufende Ausgaben minus Sonderkosten.
+    function getMonthSums(ym) {
+      const txs = getMonthTransactions(ym), add = list => round2(list.reduce((s, x) => s + x.amount, 0));
+      const extras = sortByDateTimeAsc(state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym));
+      const specials = txs.filter(t => t.kind === "special");
+      const fixed = add(getFixed(ym)), varSpent = add(txs.filter(t => t.kind === "variable")), specialSpent = add(specials), extraIncome = add(extras);
+      const income = round2(baseIncome + extraIncome), available = round2(income - fixed), spent = round2(varSpent + specialSpent);
+      return { txs, extras, specials, fixed, varSpent, specialSpent, extraIncome, income, available, spent, left: round2(available - spent) };
+    }
+    function getWasIstWas(tx) {
+      if (tx.kind === "income") return tx.next ? "Extra-Einnahme Folgemonat" : "Extra-Einnahme";
+      if (tx.kind === "neutral") return "Einnahme ohne Budget";
+      if (tx.kind === "special") return "Sonder- & Einmalausgabe";
+      if (tx.kind === "transfer") return "Umbuchung";
+      return "Variable Ausgabe";
+    }
+    function getCategoryDisplay(tx) {
+      if (tx.kind === "income") return "Einnahme";
+      if (tx.kind === "special") return SPECIAL_CATEGORY.name;
+      if (tx.kind === "neutral") return "Einnahme";
+      if (tx.kind === "transfer") {
+        const way = `${tx.account}>${getTarget(tx)}`;
+        return way === "cash>konto" ? "Einzahlung aufs Konto" : way === "konto>cash" ? "Barabhebung" : "Umbuchung";
+      }
+      const found = categories.find(c => c.id === tx.categoryId);
+      return found ? found.name : tx.categoryId || "Ohne Kategorie";
+    }
+    // Bei Umbuchungen ist tx.account das Quellkonto und tx.to das Ziel. Ältere Buchungen kennen nur Konto und Cash.
+    function getTarget(tx) { return tx.to || (tx.account === "cash" ? "konto" : "cash"); }
+    function getAccountDisplay(tx, name = accountName) {
+      return tx.kind === "transfer" ? `${name(tx.account)} an ${name(getTarget(tx))}` : name(tx.account || "konto");
+    }
+    function getAccountDelta(tx, id) {
+      if (tx.kind === "transfer") return (getTarget(tx) === id ? tx.amount : 0) - (tx.account === id ? tx.amount : 0);
+      if ((tx.account || "konto") !== id) return 0;
+      return tx.kind === "income" || tx.kind === "neutral" ? tx.amount : -tx.amount;
+    }
+    function getCashDelta(tx) { return getAccountDelta(tx, "cash"); }
+    function round2(v) { return Math.round(v * 100) / 100; }
+    function sumCash(list) { return round2(list.reduce((s, t) => s + getCashDelta(t), 0)); }
+
+    /* ---------- Konten: letzter eingetragener Stand plus alles, was danach kam ---------- */
+    function isDue(f, ym) {
+      const every = f.every || 1, month = Number(ym.slice(5));
+      return every === 1 || (month - (f.month || 1) + 12) % every === 0;
+    }
+    function getFixed(ym) { return fixedCosts.filter(f => isDue(f, ym)); }
+    function dueDate(ym, day) {
+      const [y, m] = ym.split("-").map(Number);
+      return `${ym}-${String(Math.min(day, new Date(y, m, 0).getDate())).padStart(2, "0")}`;
+    }
+    // Fixkosten und Einnahmen mit festem Tag werden gerechnet, nicht gebucht. So entstehen auf zwei Handys keine doppelten Buchungen.
+    function getScheduled(id, after, until) {
+      let sum = 0;
+      for (let ym = after.slice(0, 7); ym <= until.slice(0, 7); ym = shiftMonth(ym, 1)) {
+        const items = [...getFixed(ym).map(f => [f, -1]), ...incomeSources.filter(i => i.day).map(i => [i, 1])];
+        items.forEach(([x, sign]) => {
+          const date = dueDate(ym, x.day);
+          if ((x.account || "konto") === id && date > after && date <= until) sum += sign * x.amount;
+        });
+      }
+      return round2(sum);
+    }
+    function isAfterBalance(tx, acc) {
+      if (!acc.at) return true;
+      const key = `${tx.date} ${tx.time || "00:00"}`;
+      if (key !== acc.at) return key > acc.at;
+      const made = /^tx-(\d+)-/.exec(tx.id); // Gleiche Minute: Die Buchungs-ID enthält die genaue Zeit.
+      return !!made && Number(made[1]) > (acc.ms || 0);
+    }
+    function getAccountParts(acc) {
+      const today = getTodayStr();
+      const booked = round2(state.transactions.filter(t => t.date <= today && isAfterBalance(t, acc)).reduce((s, t) => s + getAccountDelta(t, acc.id), 0));
+      return { booked, scheduled: acc.at ? getScheduled(acc.id, acc.at.slice(0, 10), today) : 0 };
+    }
+    // Ohne eingetragenen Stand gibt es keinen Kontostand. Nur Bargeld zählt dann ab null.
+    function getBalance(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc || (!acc.at && id !== "cash")) return null;
+      const { booked, scheduled } = getAccountParts(acc);
+      return round2((acc.balance || 0) + booked + scheduled);
+    }
+    function getCashBalance() { return getBalance("cash") || 0; }
+    function formatShortDate(at) { return `${at.slice(8, 10)}.${at.slice(5, 7)}.`; }
+    function renderAll() {
+      document.getElementById("month-label").textContent = formatMonthLabel(state.selectedMonth);
+      document.querySelectorAll("[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === state.activeTab));
+      document.getElementById("page-title").textContent = { heute: "Heute", budget: "Budget", konten: "Konten", fix: "Fixkosten", sync: "Daten" }[state.activeTab];
+      const view = document.getElementById("app-view");
+      if (!state.settings && state.activeTab !== "sync") {
+        view.innerHTML = `<section class="card"><div class="hero-kicker">Fast fertig</div>
+          <p style="margin: 8px 0 14px 0; font-size: 14px;">Einkommen, Fixkosten und Budgets liegen jetzt privat bei GitHub. Verbinde dieses Gerät einmal, dann erscheint alles wieder. ${state.transactions.length} Buchungen sind auf diesem Gerät weiterhin gespeichert.</p>
+          <button type="button" class="btn btn-primary btn-block" id="goto-setup-btn">Verbindung einrichten</button></section>`;
+        document.getElementById("goto-setup-btn").addEventListener("click", () => { state.activeTab = "sync"; renderAll(); });
+      }
+      else if (state.activeTab === "heute") { view.innerHTML = renderHeuteTab(); }
+      else if (state.activeTab === "budget") { view.innerHTML = renderBudgetTab(); }
+      else if (state.activeTab === "konten") { view.innerHTML = renderAccountsTab(); }
+      else if (state.activeTab === "fix") { view.innerHTML = renderFixTab(); }
+      else if (state.activeTab === "sync") { view.innerHTML = renderSyncTab(); bindSyncEvents(); }
+      saveState();
+    }
+
+    /* ---------- Bausteine: Jede Seite besteht aus Ring, Listen mit gleichen Zeilen und höchstens einem Knopf ---------- */
+    function ring(label, value, sub, share, over = false) {
+      const len = 2 * Math.PI * 88, dash = Math.max(0, Math.min(1, share || 0)) * len;
+      return `<section class="ring"><svg viewBox="0 0 184 184" aria-hidden="true"><circle cx="92" cy="92" r="88" class="ring-track" />
+        ${dash > 0 ? `<circle cx="92" cy="92" r="88" class="ring-fill ${over ? "over" : ""}" stroke-dasharray="${dash.toFixed(1)} ${len.toFixed(1)}" />` : ""}</svg>
+        <div class="ring-center"><span class="ring-label">${label}</span><span class="ring-value tabular ${over ? "over" : ""}">${value}</span><span class="ring-label tabular">${sub}</span></div></section>`;
+    }
+    // action ist ein data-Attribut. Antippen öffnet immer ein Blatt von unten.
+    function listRow(name, sub, amount, action = "", tone = "") {
+      const inner = `<span class="row-main"><span class="row-name">${escapeHtml(name)}</span>${sub ? `<span class="row-sub">${escapeHtml(sub)}</span>` : ""}</span><span class="row-amount tabular ${tone}">${amount}</span>`;
+      return action ? `<button type="button" class="row" ${action}>${inner}</button>` : `<div class="row">${inner}</div>`;
+    }
+    function list(title, meta, rows) {
+      return `<section class="list"><div class="list-head"><span>${escapeHtml(title)}</span><span class="tabular">${meta}</span></div>${rows}</section>`;
+    }
+    function pageButton(id, text) { return `<button type="button" class="btn btn-block" id="${id}">${text}</button>`; }
+    function shortDay(date) { return date === getTodayStr() ? "heute" : formatShortDate(date); }
+    function txRow(tx, withPerson, hideKind) {
+      const category = categories.find(c => c.id === tx.categoryId);
+      const kind = tx.kind === "variable" ? (category ? category.short : getCategoryDisplay(tx))
+        : tx.kind === "special" ? "Sonderkosten" : tx.kind === "transfer" ? getAccountDisplay(tx) : tx.next ? "für den nächsten Monat" : "Einnahme";
+      const income = tx.kind === "income" || tx.kind === "neutral", name = tx.description || kind;
+      const sub = [shortDay(tx.date), name === kind || hideKind ? "" : kind, withPerson ? tx.user : ""].filter(Boolean).join(" · ");
+      return listRow(name, sub, `${income ? "+ " : ""}${formatEur(tx.amount)}`, `data-edit-tx="${escapeHtml(tx.id)}"`, income ? "plus" : tx.kind === "transfer" ? "quiet" : "");
+    }
+
+    function renderHeuteTab() {
+      const { txs, available, left } = getMonthSums(state.selectedMonth);
+      const recent = [...txs].reverse().slice(0, 5);
+      return ring(left < 0 ? "Fehlt im Monat" : "Noch frei", formatEurShort(Math.abs(left)), `von ${formatEurShort(available)}`, available > 0 ? left / available : 0, left < 0)
+        + list("Zuletzt gebucht", "", recent.length ? recent.map(t => txRow(t)).join("") : `<div class="empty-state">Noch keine Buchungen in diesem Monat.</div>`)
+        + (txs.length > recent.length ? `<button type="button" class="btn btn-block" id="toggle-all-tx" data-detail="all">Alle ${txs.length} Buchungen</button>` : "");
+    }
+
+    function spentInCategory(txs, id) { return round2(txs.filter(t => t.kind === "variable" && t.categoryId === id).reduce((s, t) => s + t.amount, 0)); }
+    function renderBudgetTab() {
+      const { txs, extras, specials, fixed, varSpent, specialSpent, income, available, spent, left } = getMonthSums(state.selectedMonth);
+      const cats = categories.map(c => {
+        const used = spentInCategory(txs, c.id), rest = c.budget - used;
+        const pct = c.budget > 0 ? Math.min(100, (used / c.budget) * 100) : used > 0 ? 100 : 0;
+        return `<div class="bar-row">${listRow(c.name, `${formatEurShort(used)} von ${formatEurShort(c.budget)} ausgegeben`, `${rest < 0 ? "−" : ""}${formatEurShort(Math.abs(rest))}`, `data-detail="cat:${escapeHtml(c.id)}"`, rest < 0 ? "over" : "")}
+          <div class="bar"><div class="${rest < 0 ? "over" : ""}" style="width:${pct.toFixed(1)}%"></div></div></div>`;
+      }).join("");
+      const month = listRow("Einnahmen", "", formatEur(income), `data-detail="income"`)
+        + listRow("Fixkosten", "", `− ${formatEur(fixed)}`, `data-tab="fix"`)
+        + listRow("Laufende Ausgaben", "", `− ${formatEur(varSpent)}`, `data-detail="people"`)
+        + listRow("Sonderkosten", "einmalig, ohne Budget", `− ${formatEur(specialSpent)}`, specials.length ? `data-detail="special"` : "")
+        + `<div class="row-total">${listRow(left < 0 ? "Fehlt" : "Bleibt übrig", "", formatEur(Math.abs(left)), "", left < 0 ? "over" : "")}</div>`;
+      return ring("Ausgegeben", formatEurShort(spent), `von ${formatEurShort(available)}`, available > 0 ? spent / available : spent > 0 ? 1 : 0, left < 0)
+        + list("Kategorien", "übrig", cats) + list("Monat", "", month) + pageButton("edit-budgets-btn", "Budgets ändern");
+    }
+
+    function renderAccountsTab() {
+      const known = accounts.filter(a => getBalance(a.id) !== null);
+      const total = known.reduce((s, a) => s + getBalance(a.id), 0);
+      const row = a => {
+        const v = getBalance(a.id);
+        return listRow(a.name, a.at ? `abgeglichen am ${formatShortDate(a.at)}` : "noch kein Stand", v === null ? "–" : formatEur(v), `data-balance="${escapeHtml(a.id)}"`, v < 0 ? "over" : "");
+      };
+      return ring("Alles zusammen", formatEurShort(total), "Stand heute", total > 0 ? 1 : 0, total < 0)
+        + [...new Set(accounts.map(a => a.group))].map(g => list(g, "", accounts.filter(a => a.group === g).map(row).join(""))).join("")
+        + pageButton("transfer-btn", "Umbuchen");
+    }
+
+    /* ---------- Details: ein Blatt für alles, was man antippt ---------- */
+    const detailModal = document.getElementById("detail-modal");
+    function getDetail(key) {
+      const [type, id] = key.split(/:(.*)/), sums = getMonthSums(state.selectedMonth), { txs } = sums, newest = l => [...l].reverse();
+      const rows = (l, hideKind) => l.length ? newest(l).map(t => txRow(t, true, hideKind)).join("") : `<div class="empty-state">Keine Buchungen in diesem Monat.</div>`;
+      if (type === "all") return { title: "Alle Buchungen", body: rows(txs) };
+      if (type === "special") return { title: "Sonderkosten", value: formatEur(sums.specialSpent), body: rows(sums.specials, true) };
+      if (type === "income") return { title: "Einnahmen", value: formatEur(sums.income),
+        body: list("Regelmäßig", formatEur(baseIncome), incomeSources.map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
+          + (sums.extras.length ? list("Sondereinnahmen", formatEur(sums.extraIncome), rows(sums.extras)) : "") };
+      if (type === "cat") {
+        const c = categories.find(x => x.id === id), own = txs.filter(t => t.kind === "variable" && t.categoryId === id), used = spentInCategory(txs, id);
+        return { title: c.name, value: formatEur(used), sub: `von ${formatEur(c.budget)} geplant`, body: rows(own, true), button: ["Ausgabe buchen", () => openModal("variable", id, "", c.user)] };
+      }
+      if (type === "people") {
+        const own = txs.filter(t => t.kind === "variable"), names = [...new Set([...people.map(p => p.name), ...own.map(t => t.user)])];
+        const sum = f => round2(own.filter(f).reduce((s, t) => s + t.amount, 0));
+        return { title: "Laufende Ausgaben", value: formatEur(sums.varSpent),
+          body: list("Nach Person", "", names.map(n => listRow(n, "", formatEur(sum(t => t.user === n)))).join("")) + list("Nach Kategorie", "", categories.map(c => listRow(c.name, "", formatEur(sum(t => t.categoryId === c.id)))).join("")) };
+      }
+      const a = accounts.find(x => x.id === id), { booked, scheduled } = getAccountParts(a), v = getBalance(id);
+      const later = sortByDateTimeAsc(state.transactions.filter(t => t.date <= getTodayStr() && getAccountDelta(t, id) && isAfterBalance(t, a)));
+      return { title: a.name, value: v === null ? "–" : formatEur(v), sub: "Stand heute",
+        body: (a.at ? listRow("Abgeglichener Stand", `am ${formatShortDate(a.at)}`, formatEur(a.balance)) + listRow("Fixkosten und Einnahmen", "seitdem", formatEur(scheduled)) + listRow("Buchungen", "seitdem", formatEur(booked)) : "")
+          + (later.length ? list("Buchungen seitdem", "", rows(later)) : ""),
+        button: ["Stand abgleichen", () => openBalanceModal(id)] };
+    }
+    function openDetail(key) {
+      const { title, value, sub, body, button } = getDetail(key);
+      document.getElementById("detail-title").textContent = title;
+      document.getElementById("detail-body").innerHTML = (value ? `<div class="detail-value tabular">${value}</div>` : "") + (sub ? `<div class="row-sub">${escapeHtml(sub)}</div>` : "")
+        + `<div class="detail-rows">${body}</div>` + (button ? `<button type="button" class="btn btn-primary btn-block" id="detail-btn">${button[0]}</button>` : "");
+      if (button) document.getElementById("detail-btn").addEventListener("click", () => { closeDetail(); button[1](); });
+      detailModal.classList.add("open");
+      detailModal.querySelector(".modal-sheet").scrollTop = 0;
+    }
+    function closeDetail() { detailModal.classList.remove("open"); }
+    document.getElementById("close-detail").addEventListener("click", closeDetail);
+    // Ein Listener für alle Zeilen und Knöpfe der Seiten.
+    document.addEventListener("click", (e) => {
+      if (e.target === detailModal) return closeDetail();
+      const hit = e.target.closest("[data-edit-tx], [data-detail], [data-balance], [data-tab], .btn[id]");
+      if (!hit) return;
+      const { editTx, detail, balance, tab } = hit.dataset;
+      if (editTx) { closeDetail(); openEditModal(editTx); }
+      else if (detail) openDetail(detail);
+      else if (balance) openDetail(`acc:${balance}`);
+      else if (tab) { state.activeTab = tab; renderAll(); window.scrollTo(0, 0); }
+      else if (hit.id === "edit-budgets-btn") openSettingsModal("budgets");
+      else if (hit.id === "edit-settings-btn") openSettingsModal("fix");
+      else if (hit.id === "transfer-btn") openModal("transfer");
+      else if (hit.id === "fix-order-btn") { fixByDate = !fixByDate; renderAll(); }
+    });
+
+    const RHYTHMS = { 1: "jeden Monat", 2: "alle 2 Monate", 3: "alle 3 Monate", 6: "alle 6 Monate", 12: "einmal im Jahr" };
+    const MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    function nextDue(f, ym) {
+      let next = ym;
+      while (!isDue(f, next)) next = shiftMonth(next, 1);
+      return next;
+    }
+    function renderFixTab() {
+      const ym = state.selectedMonth, due = getFixed(ym), later = fixedCosts.filter(f => !due.includes(f)), today = getTodayStr();
+      const add = l => round2(l.reduce((s, f) => s + f.amount, 0)), byDay = l => [...l].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
+      const total = add(due), paid = add(due.filter(f => dueDate(ym, f.day) <= today));
+      const row = f => listRow(f.name, [formatFixedDate(isDue(f, ym) ? ym : nextDue(f, ym), f.day), f.every > 1 ? RHYTHMS[f.every] || `alle ${f.every} Monate` : "", (f.account || "konto") !== "konto" ? accountName(f.account) : ""].filter(Boolean).join(" · "), formatEur(f.amount));
+      const areas = [...new Set([...FIX_AREAS, ...due.map(f => f.area)])].filter(a => due.some(f => f.area === a));
+      return ring("Fixkosten", formatEurShort(total), paid >= total ? "alles abgebucht" : `noch ${formatEurShort(total - paid)} offen`, total > 0 ? paid / total : 0)
+        + (fixByDate ? list("Nach Datum", "", byDay(due).map(row).join(""))
+          : areas.map(a => { const l = byDay(due.filter(f => f.area === a)); return list(a, formatEur(add(l)), l.map(row).join("")); }).join(""))
+        + (later.length ? list("Diesen Monat nicht fällig", "", byDay(later).map(row).join("")) : "")
+        + `<button type="button" class="btn btn-block" id="fix-order-btn">${fixByDate ? "Nach Bereich ordnen" : "Nach Datum ordnen"}</button>` + pageButton("edit-settings-btn", "Einnahmen und Fixkosten ändern");
+    }
+
+    function renderSyncTab() {
+      const connected = !!syncConfig;
+      const repo = connected ? syncConfig.repo : DEFAULT_DATA_REPO;
+      const month = formatMonthLabel(state.selectedMonth);
+      const act = (id, name, sub) => `<button type="button" class="row" id="${id}"><span class="row-main"><span class="row-name">${name}</span><span class="row-sub">${sub}</span></span><span class="row-amount quiet">›</span></button>`;
+      return `${list("Abgleich", "", `<div class="row"><span class="row-main"><span class="row-name">Beide Handys</span><span class="row-sub" id="sync-status" role="status"></span></span></div>
+          ${connected ? act("manual-sync-btn", "Jetzt abgleichen", "läuft sonst jede Minute von selbst") : ""}`)}
+        ${list("Excel", "", act("export-xlsx-btn", `${month} sichern`, "Übersicht, Buchungen, Vorgänge, Fixkosten, Konten") + act("export-all-xlsx-btn", "Alles sichern", "Buchungen aus allen Monaten"))}
+        <details class="more" id="sync-settings" ${connected ? "" : "open"}>
+          <summary>${connected ? "Verbindung ändern" : "Verbindung einrichten"}</summary>
+          <form id="sync-form" style="margin-top: 12px;">
+            <div class="field">
+              <label for="sync-repo">Repository für die Daten</label>
+              <input class="input" id="sync-repo" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" value="${escapeHtml(repo)}" required />
+            </div>
+            <div class="field">
+              <label for="sync-token">GitHub-Token</label>
+              <input class="input" id="sync-token" type="password" autocomplete="off" placeholder="${connected ? "Gespeichert – leer lassen zum Behalten" : "github_pat_…"}" />
+            </div>
+            <button type="submit" class="btn btn-block" id="sync-save-btn">Speichern und verbinden</button>
+          </form>
+          <ol class="help-steps">
+            <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Neues Token bei GitHub anlegen</a></li>
+            <li>Unter „Repository access“ nur das Daten-Repository auswählen.</li>
+            <li>Unter „Permissions“ die Berechtigung „Contents“ auf „Read and write“ stellen.</li>
+            <li>Token hier einfügen, auf jedem Gerät einmal, in der App vom Home-Bildschirm.</li>
+          </ol>
+          <div class="income-note">Das Token bleibt nur auf diesem Gerät gespeichert.</div>
+          ${connected ? `<button class="btn btn-danger btn-block" id="sync-disconnect-btn" style="margin-top: 12px;">Token von diesem Gerät entfernen</button>` : ""}
+        </details>
+        <details class="more" id="more-data"><summary>Weitere Funktionen</summary>
+          ${act("export-seed-csv-btn", "CSV sichern", "Rohdaten als haushaltsbudget.csv")}
+          ${act("import-csv-btn", "CSV einlesen", "ergänzt nur fehlende Buchungen")}
+          <input type="file" id="import-csv-input" accept=".csv,text/csv,text/plain" hidden />
+          ${act("reset-local-btn", "Dieses Handy neu laden", "leert den Speicher und holt alles neu")}
+        </details>`;
+    }
+
+    function bindSyncEvents() {
+      updateSyncStatus();
+      const on = (id, event, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(event, fn); };
+      if (!state.settings) ["export-xlsx-btn", "export-all-xlsx-btn", "export-seed-csv-btn", "import-csv-btn"].forEach(id => { document.getElementById(id).disabled = true; });
+      on("export-xlsx-btn", "click", exportExcel);
+      on("export-all-xlsx-btn", "click", exportAllExcel);
+      on("export-seed-csv-btn", "click", exportSeedCsv);
+      on("manual-sync-btn", "click", triggerManualSync);
+      on("sync-form", "submit", async (e) => {
+        e.preventDefault();
+        const token = document.getElementById("sync-token").value.trim() || (syncConfig && syncConfig.token);
+        const btn = document.getElementById("sync-save-btn");
+        btn.disabled = true;
+        try {
+          if (await connectGithub(document.getElementById("sync-repo").value, token)) { renderAll(); await triggerManualSync(); }
+        } catch (err) { showToast(err.message); }
+        btn.disabled = false;
+      });
+      on("sync-disconnect-btn", "click", () => {
+        if (!confirm("Token von diesem Gerät entfernen? Die Buchungen bleiben hier und bei GitHub erhalten.")) return;
+        localStorage.removeItem(SYNC_CONFIG_KEY);
+        syncConfig = null; syncEpoch++; syncStatus = { state: "idle", message: "" };
+        renderAll();
+      });
+      on("import-csv-btn", "click", () => document.getElementById("import-csv-input").click());
+      on("import-csv-input", "change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        e.target.value = "";
+        try { showToast(`${await importCsvFile(file)} Buchung(en) ergänzt`); }
+        catch (err) { showToast(err.message); }
+      });
+      on("reset-local-btn", "click", () => {
+        const pending = syncConfig ? countUnsynced() : state.transactions.length;
+        const hint = pending ? `${pending} Änderung(en) sind nur auf diesem Gerät und gehen verloren.` : "Die Buchungen werden danach neu von GitHub geladen.";
+        if (!confirm(`Lokalen Speicher leeren? ${hint}`)) return;
+        syncEpoch++;
+        state.transactions = []; state.deletedIds = []; state.syncBase = null; state.journal = [];
+        if (syncConfig) { state.settings = null; state.settingsBase = null; applySettings(); }
+        saveState(); renderAll(); scheduleSync(); showToast("Lokaler Speicher geleert");
+      });
+    }
+
+    /* ---------- Excel ---------- */
+    const XL = {
+      euro: '#,##0.00\\ "€";[Red]-#,##0.00\\ "€"', date: "dd.mm.yyyy", stamp: "dd.mm.yyyy hh:mm",
+      title: { font: { bold: true, sz: 16 } },
+      head: { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "234932" } }, alignment: { vertical: "center" } },
+      total: { font: { bold: true }, border: { top: { style: "thin", color: { rgb: "161817" } } } },
+      gone: { font: { color: { rgb: "8A8D8B" }, strike: true } },
+      muted: { font: { color: { rgb: "6C706D" }, italic: true } }
+    };
+    const xlText = (v, s) => ({ t: "s", v: v || "", s });
+    const xlEuro = (v, s) => ({ t: "n", v: Math.round(v * 100) / 100, z: XL.euro, s });
+    const xlHead = labels => labels.map((l, i) => xlText(l, i && /Betrag|Budget|Ausgegeben|frei|Bargeld/.test(l)
+      ? { ...XL.head, alignment: { horizontal: "right" } } : XL.head));
+    // Echte Excel-Datumswerte, unabhängig von der Zeitzone des Geräts.
+    function xlDate(date, time, s) {
+      const [y, m, d] = date.split("-").map(Number), [hh, mm] = (time || "0:0").split(":").map(Number);
+      return { t: "n", v: Date.UTC(y, m - 1, d) / 86400000 + 25569 + (hh * 60 + mm) / 1440, z: time ? XL.stamp : XL.date, s: { ...s, alignment: { horizontal: "left" } } };
+    }
+    function xlSheet(wb, name, rows, widths) {
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws["!cols"] = widths.map(wch => ({ wch }));
+      XLSX.utils.book_append_sheet(wb, ws, name);
+      return ws;
+    }
+    // Wirkung aufs Budget: Einnahme positiv, Ausgabe negativ, Umbuchung null.
+    function getBudgetDelta(tx) {
+      return tx.kind === "transfer" || tx.kind === "neutral" ? 0 : tx.kind === "income" ? tx.amount : -tx.amount;
+    }
+    function bookingsSheet(wb, all, month) {
+      // Im Monat zählt nur, was zu seinem Budget gehört. Gehalt vom Vormonat steht deshalb auch hier.
+      const delta = t => !month || getBudgetMonth(t) === month ? getBudgetDelta(t) : 0;
+      const carried = month ? state.transactions.filter(t => t.next && getBudgetMonth(t) === month) : [];
+      const txs = sortByDateTimeAsc([...carried, ...all]);
+      const rows = txs.map(tx => [
+        xlDate(tx.date), xlText(tx.time), xlText(getWasIstWas(tx)), xlText(getCategoryDisplay(tx)), xlText(tx.description),
+        xlText(tx.user), xlText(getAccountDisplay(tx)), xlEuro(getBudgetDelta(tx) || tx.amount), xlEuro(carried.includes(tx) ? 0 : getCashDelta(tx))
+      ]);
+      const total = ["", "", "", "", "", "", "Summe fürs Budget"].map(v => xlText(v, XL.total))
+        .concat(xlEuro(txs.reduce((s, t) => s + delta(t), 0), XL.total), xlEuro(sumCash(all), XL.total));
+      const ws = xlSheet(wb, "Buchungen", [
+        xlHead(["Datum", "Uhrzeit", "Art", "Kategorie", "Notiz", "Person", "Konto", "Betrag", "davon Bargeld"]),
+        ...(rows.length ? rows : [[xlText("Keine Buchungen in diesem Zeitraum", XL.muted)]]), total
+      ], [12, 9, 23, 25, 24, 12, 24, 14, 15]);
+      if (rows.length) ws["!autofilter"] = { ref: `A1:I${rows.length + 1}` };
+    }
+    // Jeder Vorgang mit seiner Wirkung. Eine Löschung bucht den Betrag zurück, deshalb
+    // ergibt die Summe hier immer dieselbe Zahl wie im Blatt "Buchungen".
+    function journalSheet(wb, month) {
+      const inScope = tx => !month || tx.date.startsWith(month) || getBudgetMonth(tx) === month;
+      // Buchungen aus der Zeit vor dem Verlauf bekommen nachträglich einen Vorgang "Gebucht".
+      const first = new Map(sortJournal(state.journal).reverse().map(e => [e.tx.id, e]));
+      const older = [...state.transactions.filter(t => !first.has(t.id)), ...[...first.values()].filter(e => e.action === "Geändert" || e.action === "Gelöscht").map(e => e.tx)];
+      const events = sortJournal([...state.journal, ...older.map(tx => {
+        const at = `${tx.date} ${tx.time || "00:00"}`, limit = first.has(tx.id) ? first.get(tx.id).at : at;
+        return { eid: `alt-${tx.id}`, at: at < limit ? at : limit, action: "Gebucht", tx };
+      })]);
+      const active = new Map(), rows = [];
+      let sum = 0;
+      const push = (e, tx, action, before, after) => {
+        const effect = after - before, style = action === "Gelöscht" ? XL.gone : undefined, [d, t] = e.at.split(" ");
+        sum += effect;
+        rows.push([xlDate(d, t), xlText(action, action === "Gebucht" ? undefined : { font: { bold: true } }), xlDate(tx.date, "", style), xlText(getCategoryDisplay(tx), style),
+          xlText(tx.description, style), xlText(tx.user, style), xlText(getAccountDisplay(tx), style), xlEuro(tx.amount, style), xlEuro(effect)]);
+      };
+      const value = tx => tx && (!month || getBudgetMonth(tx) === month) ? getBudgetDelta(tx) : 0;
+      events.forEach(e => {
+        const before = active.get(e.tx.id), after = e.action === "Gelöscht" ? null : e.tx;
+        if (e.action === "Gelöscht" && !before) return; // Auf beiden Geräten gelöscht: nur einmal zählen
+        active.set(e.tx.id, after);
+        if (inScope(e.tx) || (before && inScope(before))) push(e, e.tx, e.action, value(before), value(after));
+      });
+      // Änderungen direkt in der Datei bei GitHub haben keinen eigenen Vorgang und werden hier ausgeglichen.
+      const current = new Map(state.transactions.map(t => [t.id, t])), now = `${getTodayStr()} ${getCurrentTimeStr()}`;
+      new Set([...active.keys(), ...current.keys()]).forEach(id => {
+        const a = active.get(id), c = current.get(id);
+        if ((a && formatTxAsCsvRow(a)) === (c && formatTxAsCsvRow(c)) || ![a, c].some(t => t && inScope(t))) return;
+        push({ at: now }, c || a, "Abgleich", value(a), value(c));
+      });
+      const total = ["", "", "", "", "", "", "Summe", ""].map(v => xlText(v, XL.total)).concat(xlEuro(sum, XL.total));
+      xlSheet(wb, "Alle Vorgänge", [
+        xlHead(["Zeitpunkt", "Vorgang", "Buchungsdatum", "Kategorie", "Notiz", "Person", "Konto", "Betrag", "Wirkung aufs Budget"]),
+        ...(rows.length ? rows : [[xlText("Keine Vorgänge in diesem Zeitraum", XL.muted)]]), total
+      ], [17, 11, 15, 25, 24, 12, 16, 14, 20]);
+    }
+    function overviewSheet(wb, txs) {
+      const { extras, specials, fixed: fixedTotal, varSpent, specialSpent, extraIncome, income: totalIncome } = getMonthSums(state.selectedMonth);
+      const totalExpenses = fixedTotal + varSpent + specialSpent;
+      const line = (label, value, style) => [xlText(label, style), xlEuro(value, style)];
+      // Einmalige Posten einzeln mit Herkunft, Datum und Konto
+      const detail = t => [xlText(t.description || getCategoryDisplay(t)), xlEuro(t.amount), xlDate(t.date), xlText(getAccountDisplay(t))];
+      const block = (title, list, sum) => list.length ? [xlHead([title, "Betrag", "Datum", "Konto"]), ...list.map(detail), line("Summe", sum, XL.total), []] : [];
+      const neutral = txs.filter(t => t.kind === "neutral");
+      const [y, m] = state.selectedMonth.split("-").map(Number);
+      const title = new Date(y, m - 1, 1).toLocaleDateString("de-AT", { month: "long", year: "numeric" });
+      const cats = categories.map(c => {
+        const spent = txs.filter(t => t.kind === "variable" && t.categoryId === c.id).reduce((s, t) => s + t.amount, 0);
+        return [xlText(c.name), xlEuro(c.budget), xlEuro(spent), xlEuro(c.budget - spent)];
+      });
+      const known = new Set(categories.map(c => c.id));
+      const other = txs.filter(t => t.kind === "variable" && !known.has(t.categoryId)).reduce((s, t) => s + t.amount, 0);
+      if (other) cats.push([xlText("Andere Kategorien"), xlEuro(0), xlEuro(other), xlEuro(-other)]);
+      const budgetTotal = categories.reduce((s, c) => s + c.budget, 0);
+      xlSheet(wb, "Übersicht", [
+        [xlText(`Haushaltsbudget ${title}`, XL.title)], [],
+        xlHead(["Einnahmen", "Betrag"]),
+        ...incomeSources.map(i => line(i.name, i.amount)), line("Sondereinnahmen", extraIncome), line("Einnahmen gesamt", totalIncome, XL.total), [],
+        xlHead(["Ausgaben", "Betrag"]),
+        line(`Fixkosten (${getFixed(state.selectedMonth).length} Posten)`, fixedTotal), line("Laufende Ausgaben", varSpent), line("Sonderkosten (einmalig)", specialSpent),
+        line("Ausgaben gesamt", totalExpenses, XL.total), [],
+        line("Bleibt übrig", totalIncome - totalExpenses, XL.total), [],
+        ...block("Sondereinnahmen", extras, extraIncome),
+        ...block("Sonderkosten (einmalig)", specials, specialSpent),
+        ...block("Einnahmen ohne Budget", neutral, round2(neutral.reduce((s, t) => s + t.amount, 0))),
+        xlHead(["Bargeld", "Betrag"]),
+        line("Veränderung im Monat", sumCash(txs)), line("Bestand heute", getCashBalance()), [],
+        xlHead(["Kategorie", "Budget", "Ausgegeben", "Noch frei"]),
+        ...cats, [xlText("Summe", XL.total), xlEuro(budgetTotal, XL.total), xlEuro(varSpent, XL.total), xlEuro(budgetTotal - varSpent, XL.total)]
+      ], [36, 15, 15, 24]);
+    }
+    function fixedSheet(wb) {
+      const [y, m] = state.selectedMonth.split("-").map(Number), last = new Date(y, m, 0).getDate();
+      const rows = [...getFixed(state.selectedMonth)].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name))
+        .map(f => [xlDate(`${state.selectedMonth}-${String(Math.min(f.day, last)).padStart(2, "0")}`), xlText(f.name), xlText(f.area), xlText(RHYTHMS[f.every || 1] || `alle ${f.every} Monate`), xlText(accountName(f.account || "konto")), xlEuro(f.amount)]);
+      const total = ["", "", "", "", "Summe"].map(v => xlText(v, XL.total)).concat(xlEuro(getFixed(state.selectedMonth).reduce((s, f) => s + f.amount, 0), XL.total));
+      xlSheet(wb, "Fixkosten", [xlHead(["Datum", "Posten", "Bereich", "Rhythmus", "Konto", "Betrag"]), ...rows, total], [12, 38, 27, 16, 20, 14]);
+    }
+    function accountsSheet(wb) {
+      const rows = accounts.map(a => {
+        const known = getBalance(a.id) !== null, { booked, scheduled } = getAccountParts(a);
+        if (!known) return [xlText(a.name), xlText(a.group), xlText("Noch kein Stand eingetragen", XL.muted)];
+        const [d, t] = (a.at || "").split(" ");
+        return [xlText(a.name), xlText(a.group), a.at ? xlDate(d, t) : xlText("ab null gezählt", XL.muted), xlEuro(a.balance || 0), xlEuro(booked), xlEuro(scheduled), xlEuro(getBalance(a.id))];
+      });
+      const total = ["", "", "", "", "", "Summe"].map(v => xlText(v, XL.total)).concat(xlEuro(round2(accounts.reduce((s, a) => s + (getBalance(a.id) || 0), 0)), XL.total));
+      xlSheet(wb, "Konten", [xlHead(["Konto", "Gruppe", "Abgeglichen am", "Stand damals", "Buchungen seitdem", "Fixkosten/Einnahmen seitdem", "Stand heute"]), ...rows, total], [24, 14, 18, 15, 19, 28, 15]);
+    }
+    async function saveFile(blob, name) {
+      // Auf dem iPhone ist das Teilen-Menü der zuverlässige Weg zu "In Dateien sichern".
+      const file = new File([blob], name, { type: blob.type });
+      if (navigator.maxTouchPoints > 1 && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); return true; }
+        catch (e) { if (e.name === "AbortError") return false; }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return true;
+    }
+    async function saveWorkbook(wb, name) {
+      const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      if (await saveFile(new Blob([data], { type }), name)) showToast("Excel-Datei (.xlsx) erstellt");
+    }
+    function exportAllExcel() {
+      if (typeof XLSX === "undefined") { showToast("Excel-Bibliothek nicht geladen"); return; }
+      const wb = XLSX.utils.book_new();
+      bookingsSheet(wb, sortByDateTimeAsc(state.transactions));
+      journalSheet(wb, "");
+      accountsSheet(wb);
+      saveWorkbook(wb, "Kisling_alle_Buchungen.xlsx");
+    }
+    function exportExcel() {
+      if (typeof XLSX === "undefined") { showToast("Excel-Bibliothek nicht geladen"); return; }
+      const txs = getMonthTransactions(state.selectedMonth);
+      const wb = XLSX.utils.book_new();
+      overviewSheet(wb, txs);
+      bookingsSheet(wb, txs, state.selectedMonth);
+      journalSheet(wb, state.selectedMonth);
+      fixedSheet(wb);
+      accountsSheet(wb);
+      saveWorkbook(wb, `Kisling_${state.selectedMonth}.xlsx`);
+    }
+    async function exportSeedCsv() {
+      const blob = new Blob([buildFullSortedCsv(state.transactions)], { type: "text/csv;charset=utf-8" });
+      if (await saveFile(blob, CSV_FILENAME)) showToast("haushaltsbudget.csv gespeichert");
+    }
+
+    const modal = document.getElementById("booking-modal");
+    const catSelect = document.getElementById("tx-category");
+    const descInput = document.getElementById("tx-desc");
+    const chipsContainer = document.getElementById("desc-chips");
+    const catField = document.getElementById("tx-cat-field");
+    const userSelect = document.getElementById("tx-user");
+
+    let modalAccount = "konto";
+    const fromSelect = document.getElementById("tx-from"), toSelect = document.getElementById("tx-to");
+    function setVisible(id, on) { document.getElementById(id).style.display = on ? "" : "none"; }
+    function accountOptions(selected) {
+      const list = accounts.some(a => a.id === selected) ? accounts : [...accounts, { id: selected, name: selected }];
+      return list.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === selected ? "selected" : ""}>${escapeHtml(a.name)}</option>`).join("");
+    }
+    // Ausgaben: Knöpfe für die Alltagskonten. Einnahmen: ein Zielkonto. Umbuchungen: von und nach.
+    function setModalAccount(account, target = account === "cash" ? "konto" : "cash") {
+      modalAccount = account;
+      const transfer = modalKind === "transfer", income = modalKind === "income";
+      setVisible("tx-paid-field", !transfer && !income);
+      setVisible("tx-from-field", transfer);
+      setVisible("tx-to-field", transfer || income);
+      setVisible("tx-neutral-field", income); setVisible("tx-next-field", income);
+      document.getElementById("tx-to-label").textContent = income ? "Eingang auf" : "Nach";
+      fromSelect.innerHTML = accountOptions(account);
+      toSelect.innerHTML = accountOptions(income ? account : target);
+      const daily = accounts.filter(a => a.group === "Alltag" || a.id === account);
+      if (!daily.some(a => a.id === account)) daily.push({ id: account, name: account });
+      const toggle = document.getElementById("tx-account-toggle");
+      toggle.innerHTML = daily.map(a => `<button type="button" class="seg-btn ${a.id === account ? "active" : ""}" data-account="${escapeHtml(a.id)}">${escapeHtml(a.name)}</button>`).join("");
+      toggle.querySelectorAll(".seg-btn").forEach(b => b.addEventListener("click", () => setModalAccount(b.dataset.account)));
+      renderChips();
+    }
+    // Beides zugleich geht nicht: entweder kein Budget oder das des nächsten Monats.
+    [["tx-neutral", "tx-next"], ["tx-next", "tx-neutral"]].forEach(([a, b]) => document.getElementById(a).addEventListener("change", e => { if (e.target.checked) document.getElementById(b).checked = false; }));
+    fromSelect.addEventListener("change", () => {
+      const other = toSelect.value === fromSelect.value ? modalAccount : toSelect.value;
+      setModalAccount(fromSelect.value, other);
+    });
+    toSelect.addEventListener("change", () => {
+      if (modalKind === "income") setModalAccount(toSelect.value);
+      else setModalAccount(fromSelect.value === toSelect.value ? accounts.find(a => a.id !== toSelect.value).id : fromSelect.value, toSelect.value);
+    });
+    function populateCategorySelect(selectedId) {
+      catSelect.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === selectedId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
+    }
+    function renderChips() {
+      const chips = modalKind === "variable" ? (categories.find(x => x.id === catSelect.value) || categories[0]).chips
+        : modalKind === "special" ? SPECIAL_CATEGORY.chips
+        : modalKind === "transfer" ? (modalAccount === "cash" ? ["Einzahlung"] : toSelect.value === "cash" ? ["Bankomat", "Bankschalter"] : ["Sparen", "Ausgleich"]) : ["Gehalt", "Rückerstattung", "Prämie", "Sonstiges"];
+      chipsContainer.innerHTML = chips.map(l => `<button type="button" class="chip ${descInput.value.trim() === l ? "active" : ""}" data-chip="${l}">${l}</button>`).join("");
+      chipsContainer.querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+        descInput.value = descInput.value.trim() === btn.dataset.chip ? "" : btn.dataset.chip;
+        renderChips();
+      }));
+    }
+    function setModalKind(kind) {
+      modalKind = kind;
+      if (kind !== "variable") document.getElementById("quick-strip").hidden = true;
+      document.querySelectorAll("#tx-kind-toggle .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.kind === kind));
+      catField.style.display = kind === "variable" ? "block" : "none";
+      setModalAccount("konto");
+    }
+    function openModal(kind = "variable", categoryId = null, presetDesc = "", presetUser = "") {
+      if (!state.settings) { state.activeTab = "sync"; renderAll(); return; }
+      setModalKind(kind); populateCategorySelect(categoryId || categories[0].id);
+      document.getElementById("tx-neutral").checked = false;
+      document.getElementById("tx-next").checked = false;
+      document.getElementById("tx-amount").value = ""; descInput.value = presetDesc || ""; userSelect.value = presetUser || people[0].name;
+      const today = getTodayStr();
+      document.getElementById("tx-date").value = today.startsWith(state.selectedMonth) ? today : `${state.selectedMonth}-01`;
+      document.getElementById("tx-time").value = getCurrentTimeStr();
+      renderChips(); modal.classList.add("open");
+      setEditing(null);
+      document.getElementById("quick-strip").innerHTML = quickPresets.map((q, i) => `<button type="button" class="chip" data-quick-idx="${i}">${escapeHtml(q.label.replace(/^[^\p{L}]+/u, ""))}</button>`).join("");
+      document.getElementById("quick-strip").hidden = kind !== "variable" || !!categoryId;
+      setTimeout(() => document.getElementById("tx-amount").focus(), 60);
+    }
+    document.getElementById("quick-strip").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-quick-idx]"), preset = btn && quickPresets[Number(btn.dataset.quickIdx)];
+      if (!preset) return;
+      catSelect.value = preset.catId; descInput.value = preset.desc || ""; userSelect.value = preset.user;
+      document.querySelectorAll("[data-quick-idx]").forEach(b => b.classList.toggle("active", b === btn));
+      renderChips(); document.getElementById("tx-amount").focus();
+    });
+    let editingId = null;
+    function setEditing(id) {
+      editingId = id;
+      document.getElementById("modal-heading").textContent = id ? "Buchung bearbeiten" : "Neue Buchung";
+      document.getElementById("tx-delete-btn").hidden = !id;
+      if (id) document.getElementById("quick-strip").hidden = true;
+    }
+    function openEditModal(id) {
+      const tx = state.transactions.find(t => t.id === id);
+      if (!tx) return;
+      setModalKind(tx.kind === "neutral" ? "income" : tx.kind);
+      document.getElementById("tx-neutral").checked = tx.kind === "neutral";
+      document.getElementById("tx-next").checked = !!tx.next;
+      populateCategorySelect(tx.kind === "variable" ? tx.categoryId : categories[0].id);
+      // Unbekannte Werte aus der CSV als eigene Auswahl anbieten, damit Speichern sie nicht ändert.
+      if (tx.kind === "variable" && catSelect.value !== tx.categoryId) catSelect.add(new Option(tx.categoryId, tx.categoryId, true, true), 0);
+      if (![...userSelect.options].some(o => o.value === tx.user)) userSelect.add(new Option(tx.user, tx.user));
+      userSelect.value = tx.user;
+      document.getElementById("tx-amount").value = tx.amount.toFixed(2);
+      document.getElementById("tx-date").value = tx.date;
+      document.getElementById("tx-time").value = tx.time || "00:00";
+      descInput.value = tx.description || "";
+      setModalAccount(tx.account || "konto", tx.kind === "transfer" ? getTarget(tx) : undefined);
+      setEditing(id);
+      modal.classList.add("open");
+    }
+    document.getElementById("tx-delete-btn").addEventListener("click", () => {
+      if (!editingId || !confirm("Diese Buchung löschen?")) return;
+      if (!state.deletedIds.includes(editingId)) state.deletedIds.push(editingId);
+      const removed = state.transactions.find(t => t.id === editingId);
+      if (removed) logEvent("Gelöscht", removed);
+      state.transactions = state.transactions.filter(t => t.id !== editingId);
+      closeModal(); renderAll(); scheduleSync(); showToast("Buchung gelöscht");
+    });
+    function closeModal() { modal.classList.remove("open"); }
+    document.getElementById("fab-add").addEventListener("click", () => openModal("variable"));
+    document.getElementById("close-modal").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+    document.querySelectorAll("#tx-kind-toggle .seg-btn").forEach(btn => btn.addEventListener("click", () => setModalKind(btn.dataset.kind)));
+    catSelect.addEventListener("change", renderChips);
+    descInput.addEventListener("input", renderChips);
+    document.getElementById("tx-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById("tx-amount").value);
+      if (Number.isNaN(amount) || amount <= 0) return;
+      const id = editingId || "tx-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+      const before = state.transactions.find(t => t.id === id);
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      const kind = modalKind === "income" && document.getElementById("tx-neutral").checked ? "neutral" : modalKind;
+      const tx = {
+        id,
+        date: document.getElementById("tx-date").value,
+        time: document.getElementById("tx-time").value || getCurrentTimeStr(),
+        kind,
+        categoryId: kind === "variable" ? catSelect.value : kind,
+        description: descInput.value.trim(),
+        user: userSelect.value,
+        account: modalAccount,
+        ...(kind === "transfer" ? { to: toSelect.value } : {}),
+        ...(kind === "income" && document.getElementById("tx-next").checked ? { next: true } : {}),
+        amount: Number(amount.toFixed(2))
+      };
+      state.transactions.push(tx);
+      if (!before || formatTxAsCsvRow(before) !== formatTxAsCsvRow(tx)) logEvent(editingId ? "Geändert" : "Gebucht", tx);
+      state.transactions = sortByDateTimeAsc(state.transactions);
+      closeModal(); renderAll(); scheduleSync(); showToast("Buchung gespeichert");
+    });
+    // Die App vom Home-Bildschirm bleibt oft tagelang geladen. Beim Zurückkehren neue Fassung holen.
+    async function updateAppIfNewer() {
+      try {
+        const html = await (await fetch("./", { cache: "no-cache" })).text();
+        const match = html.match(/const APP_VERSION = "([^"]+)"/);
+        if (!match || match[1] === APP_VERSION || sessionStorage.getItem("kisling_reloaded") === match[1]) return;
+        if (document.querySelector(".modal-backdrop.open") || state.activeTab === "sync") return;
+        sessionStorage.setItem("kisling_reloaded", match[1]);
+        location.reload();
+      } catch (e) {}
+    }
+    const balanceModal = document.getElementById("balance-modal"), balanceAccount = document.getElementById("balance-account");
+    const balanceAmount = document.getElementById("balance-amount"), balanceMinus = document.getElementById("balance-minus");
+    function readBalance() {
+      const v = parseAmount(balanceAmount.value.trim().replace(/^[-−]/, ""));
+      if (!balanceAmount.value.trim() || !Number.isFinite(v)) return null;
+      return round2(balanceMinus.checked || /^[-−]/.test(balanceAmount.value.trim()) ? -v : v) || 0;
+    }
+    function updateBalanceHint() {
+      const known = getBalance(balanceAccount.value), real = readBalance();
+      const diff = known === null || real === null ? null : round2(real - known);
+      document.getElementById("balance-hint").textContent = (known === null ? "Bisher ist kein Stand eingetragen." : `Die App rechnet mit ${formatEur(known)}.`)
+        + (diff === null ? "" : diff === 0 ? " Das passt genau." : ` Unterschied: ${diff > 0 ? "+" : ""}${formatEur(diff)}.`)
+        + " Ab jetzt zählt die App von deinem Stand weiter. Frühere Buchungen ändern ihn nicht mehr.";
+    }
+    function openBalanceModal(id) {
+      balanceAccount.innerHTML = accountOptions(id);
+      balanceAmount.value = ""; balanceMinus.checked = false;
+      updateBalanceHint(); balanceModal.classList.add("open");
+      setTimeout(() => balanceAmount.focus(), 60);
+    }
+    function closeBalanceModal() { balanceModal.classList.remove("open"); }
+    document.getElementById("close-balance").addEventListener("click", closeBalanceModal);
+    balanceModal.addEventListener("click", (e) => { if (e.target === balanceModal) closeBalanceModal(); });
+    [balanceAccount, balanceAmount, balanceMinus].forEach(el => el.addEventListener("input", updateBalanceHint));
+    document.getElementById("balance-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const balance = readBalance();
+      if (balance === null) { showToast("Bitte den Stand als Zahl eintragen"); balanceAmount.focus(); return; }
+      const stamp = { balance, at: `${getTodayStr()} ${getCurrentTimeStr()}`, ms: Date.now() };
+      state.settings = { ...state.settings, accounts: accounts.map(a => a.id === balanceAccount.value ? { ...a, ...stamp } : a) };
+      applySettings(); closeBalanceModal(); renderAll(); scheduleSync(); showToast("Stand übernommen");
+    });
+    const settingsModal = document.getElementById("settings-modal");
+    const settingsForm = document.getElementById("settings-form");
+    function editInput(field, value, label, mode = "text") {
+      return `<input class="input" data-f="${field}" type="text" inputmode="${mode}" value="${escapeHtml(value)}" aria-label="${label}" placeholder="${label}" />`;
+    }
+    function amountToInput(val) { return Number(val).toFixed(2).replace(".", ","); }
+    function incomeEditRow(item) {
+      return `<div class="edit-row" data-list="incomes" data-note="${escapeHtml(item.note || "")}">${editInput("name", item.name, "Bezeichnung")}${editInput("amount", item.amount === "" ? "" : amountToInput(item.amount), "Betrag", "decimal")}<button type="button" class="del-btn" data-remove aria-label="Entfernen">✕</button><select class="select" data-f="account" aria-label="Konto">${accountOptions(item.account || "konto")}</select>${editInput("day", item.day || "", "Tag", "numeric")}</div>`;
+    }
+    function fixEditRow(item) {
+      const every = item.every || 1, rhythms = [...new Set([...Object.keys(RHYTHMS).map(Number), every])];
+      const areas = [...new Set([...FIX_AREAS, item.area])];
+      return `<div class="edit-row fix" data-list="fixedCosts">${editInput("name", item.name, "Bezeichnung")}${editInput("day", item.day, "Tag", "numeric")}<select class="select" data-f="area" aria-label="Bereich">${areas.map(a => `<option ${a === item.area ? "selected" : ""}>${escapeHtml(a)}</option>`).join("")}</select>${editInput("amount", item.amount === "" ? "" : amountToInput(item.amount), "Betrag", "decimal")}<button type="button" class="del-btn" data-remove aria-label="Entfernen">✕</button>
+        <select class="select half" data-f="account" aria-label="Konto">${accountOptions(item.account || "konto")}</select><select class="select half" data-f="every" aria-label="Rhythmus">${rhythms.map(n => `<option value="${n}" ${n === every ? "selected" : ""}>${RHYTHMS[n] || `alle ${n} Monate`}</option>`).join("")}</select>
+        <select class="select full" data-f="month" aria-label="Fällig zum Beispiel im" ${every === 1 ? "hidden" : ""}>${MONTHS.map((m, i) => `<option value="${i + 1}" ${i + 1 === (item.month || Number(state.selectedMonth.slice(5))) ? "selected" : ""}>fällig im ${m}</option>`).join("")}</select></div>`;
+    }
+    function budgetEditRow(list, item) {
+      return `<div class="edit-row plain" data-list="${list}"><span>${escapeHtml(item.name)}</span>${editInput("amount", amountToInput(item.budget), "Betrag", "decimal")}</div>`;
+    }
+    function openSettingsModal(section) {
+      const s = state.settings;
+      const box = (title, open, body) => `<details class="income-accordion" ${open ? "open" : ""}><summary><span>${title}</span><span class="acc-arrow">▾</span></summary>${body}</details>`;
+      settingsForm.innerHTML = (section === "fix"
+        ? box("Einkommen", true, `<div id="edit-incomes">${s.incomes.map(incomeEditRow).join("")}</div><button type="button" class="chip" data-add="incomes" style="margin-top:10px;">+ Einkommen</button>`)
+          + box("Fixkosten", true, `<div id="edit-fixedCosts">${s.fixedCosts.map(fixEditRow).join("")}</div><button type="button" class="chip" data-add="fixedCosts" style="margin-top:10px;">+ Fixkosten</button>`)
+        : box("Kategorien", true, s.categories.map(c => budgetEditRow("categories", c)).join("")))
+        + `<p class="muted">${section === "fix" ? "Mit einem Tag rechnet die App den Betrag selbst in den Kontostand ein. " : ""}Änderungen gelten für alle Monate, auch für vergangene.</p><button type="submit" class="btn btn-primary btn-block">Speichern</button>`;
+      settingsModal.classList.add("open");
+    }
+    function closeSettingsModal() { settingsModal.classList.remove("open"); }
+    document.getElementById("close-settings").addEventListener("click", closeSettingsModal);
+    settingsForm.addEventListener("click", (e) => {
+      if (e.target.closest("[data-remove]")) e.target.closest(".edit-row").remove();
+      const add = e.target.closest("[data-add]");
+      if (!add) return;
+      const list = add.dataset.add, box = document.getElementById(`edit-${list}`);
+      box.insertAdjacentHTML("beforeend", list === "incomes" ? incomeEditRow({ name: "", amount: "" }) : fixEditRow({ name: "", day: 1, area: FIX_AREAS[0], amount: "" }));
+      box.lastElementChild.querySelector("input").focus();
+    });
+    settingsForm.addEventListener("change", (e) => {
+      if (e.target.dataset.f === "every") e.target.closest(".edit-row").querySelector("[data-f=month]").hidden = e.target.value === "1";
+    });
+    settingsForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      let valid = true;
+      const read = (row, field, check, convert = v => v) => {
+        const el = row.querySelector(`[data-f=${field}]`), val = convert(el.value.trim()), good = check(val);
+        el.classList.toggle("bad", !good);
+        if (!good) valid = false;
+        return val;
+      };
+      const rows = list => [...settingsForm.querySelectorAll(`[data-list=${list}]`)];
+      const amount = row => read(row, "amount", v => Number.isFinite(v) && v >= 0, v => Math.round(parseAmount(v) * 100) / 100);
+      const name = row => read(row, "name", v => v !== "");
+      const next = { ...state.settings };
+      if (settingsForm.querySelector("#edit-incomes")) {
+        const account = r => { const id = r.querySelector("[data-f=account]").value; return id === "konto" ? {} : { account: id }; };
+        const isDay = v => Number.isInteger(v) && v >= 1 && v <= 31;
+        next.incomes = rows("incomes").map(r => {
+          const day = read(r, "day", v => v === 0 || isDay(v), Number);
+          return { name: name(r), note: r.dataset.note, amount: amount(r), ...(day ? { day } : {}), ...account(r) };
+        });
+        next.fixedCosts = rows("fixedCosts").map(r => {
+          const every = Number(r.querySelector("[data-f=every]").value), month = Number(r.querySelector("[data-f=month]").value);
+          return {
+            day: read(r, "day", isDay, Number), area: r.querySelector("[data-f=area]").value, name: name(r), amount: amount(r),
+            ...(every > 1 ? { every, month } : {}), ...account(r)
+          };
+        });
+      } else {
+        next.categories = rows("categories").map((r, i) => ({ ...next.categories[i], budget: amount(r) }));
+      }
+      if (!valid) { showToast("Bitte die rot markierten Felder prüfen"); settingsForm.querySelector(".bad").focus(); return; }
+      state.settings = next;
+      applySettings(); closeSettingsModal(); renderAll(); scheduleSync(); showToast("Werte gespeichert");
+    });
+    document.getElementById("prev-month").addEventListener("click", () => { state.selectedMonth = shiftMonth(state.selectedMonth, -1); renderAll(); });
+    document.getElementById("next-month").addEventListener("click", () => { state.selectedMonth = shiftMonth(state.selectedMonth, 1); renderAll(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { syncNow(); updateAppIfNewer(); } });
+    window.addEventListener("online", () => syncNow());
+    window.addEventListener("storage", (e) => {
+      // Zweiter Tab im selben Browser: dessen Stand übernehmen statt ihn zu überschreiben.
+      if (e.key === STORAGE_KEY && e.newValue) {
+        const { selectedMonth, activeTab } = state;
+        state = Object.assign(loadState(), { selectedMonth, activeTab });
+        applySettings();
+        syncEpoch++;
+        refreshAfterSync();
+      }
+    });
+    setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, 60000);
+    renderAll();
+    updateSyncStatus();
+    syncNow();
+  </script>
+</body>
+</html>
