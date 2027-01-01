@@ -321,6 +321,7 @@
         <label class="check-row" id="tx-neutral-field"><input type="checkbox" id="tx-neutral" /><span>Zählt nicht zum Monatsbudget</span></label>
         <label class="check-row" id="tx-next-field"><input type="checkbox" id="tx-next" /><span>Ist fürs Budget des nächsten Monats, z. B. Gehalt vom 30.</span></label>
         <p class="muted" id="tx-income-hint">Zählt als Sondereinnahme. Die regelmäßigen Einnahmen rechnet die App von selbst.</p>
+        <p class="muted" id="tx-cash-hint">Bargeld zählt nicht zum Monatsbudget, nur der Bargeldstand sinkt.</p>
         <label class="check-row" id="tx-special-field"><input type="checkbox" id="tx-special" /><span>Einmalige Sonderkosten, zählt zu keiner Kategorie</span></label>
         <div class="field" id="tx-cat-field">
           <label for="tx-category">Kategorie</label>
@@ -386,7 +387,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-3";
+    const APP_VERSION = "2027-01-01-4";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -946,12 +947,15 @@
     // Einnahmen wie das Gehalt vom 30. können zum Budget des nächsten Monats zählen.
     function getBudgetMonth(tx) { const ym = (tx.date || "").slice(0, 7); return tx.next ? shiftMonth(ym, 1) : ym; }
     // Eine Rechnung für alle Ansichten: Einnahmen minus Fixkosten minus laufende Ausgaben minus Sonderkosten.
+    // Startet das Budget mit dem Kontostand, ist Bargeld eine eigene Reserve: Es senkt nur den Bargeldstand.
+    function isCashOnly(account, ym) { return account === "cash" && accounts.some(a => a.budgetFrom && ym >= a.budgetFrom); }
+    function inBudget(tx) { return !isCashOnly(tx.account, getBudgetMonth(tx)); }
     function getMonthSums(ym) {
       const txs = getMonthTransactions(ym), add = list => round2(list.reduce((s, x) => s + x.amount, 0));
       const start = getMonthStart(ym), regular = getIncomes(ym).filter(i => !start || !isInStart(i, start.acc));
-      const extras = sortByDateTimeAsc(state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym && !(start && t.next && (t.account || "konto") === start.acc.id)));
-      const specials = txs.filter(t => t.kind === "special");
-      const fixed = add(getFixed(ym)), varSpent = add(txs.filter(t => t.kind === "variable")), specialSpent = add(specials), extraIncome = add(extras);
+      const extras = sortByDateTimeAsc(state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym && inBudget(t) && !(start && t.next && (t.account || "konto") === start.acc.id)));
+      const specials = txs.filter(t => t.kind === "special" && inBudget(t));
+      const fixed = add(getFixed(ym)), varSpent = add(txs.filter(t => t.kind === "variable" && inBudget(t))), specialSpent = add(specials), extraIncome = add(extras);
       const base = add(regular), income = round2((start ? start.amount : 0) + base + extraIncome), available = round2(income - fixed), spent = round2(varSpent + specialSpent);
       return { txs, start, regular, base, extras, specials, fixed, varSpent, specialSpent, extraIncome, income, available, spent, left: round2(available - spent) };
     }
@@ -1120,7 +1124,7 @@
       const kind = tx.kind === "variable" ? (category ? category.short : getCategoryDisplay(tx))
         : tx.kind === "special" ? "Sonderkosten" : tx.kind === "transfer" ? getAccountDisplay(tx) : tx.next ? "für den nächsten Monat" : "Einnahme";
       const income = tx.kind === "income" || tx.kind === "neutral", name = tx.description || kind;
-      const sub = [shortDay(tx.date), name === kind || hideKind ? "" : kind, withPerson ? tx.user : ""].filter(Boolean).join(" · ");
+      const sub = [shortDay(tx.date), name === kind || hideKind ? "" : kind, tx.kind !== "transfer" && tx.kind !== "neutral" && !inBudget(tx) ? "bar" : "", withPerson ? tx.user : ""].filter(Boolean).join(" · ");
       return listRow(name, sub, `${income ? "+ " : ""}${formatEur(tx.amount)}`, `data-edit-tx="${escapeHtml(tx.id)}"`, income ? "plus" : tx.kind === "transfer" ? "quiet" : "");
     }
 
@@ -1137,7 +1141,7 @@
         + (txs.length > recent.length ? `<button type="button" class="btn btn-block" id="toggle-all-tx" data-detail="all">Alle ${txs.length} Buchungen</button>` : "");
     }
 
-    function spentInCategory(txs, id) { return round2(txs.filter(t => t.kind === "variable" && t.categoryId === id).reduce((s, t) => s + t.amount, 0)); }
+    function spentInCategory(txs, id) { return round2(txs.filter(t => t.kind === "variable" && t.categoryId === id && inBudget(t)).reduce((s, t) => s + t.amount, 0)); }
     function renderBudgetTab() {
       const sums = getMonthSums(state.selectedMonth), { txs, fixed, income, spent, left } = sums;
       const cats = getCategories(state.selectedMonth).map(c => {
@@ -1194,8 +1198,9 @@
         const label = t => t.kind === "variable" ? getCategoryDisplay(t) : { special: "Sonderkosten", transfer: "Umbuchungen" }[t.kind] || "Einnahmen";
         const found = new Map(txs.map(t => [key(t), label(t)])), keys = [...found.keys()].sort((a, b) => found.get(a).localeCompare(found.get(b), "de")), pick = found.has(id) ? id : "";
         const own = pick ? txs.filter(t => key(t) === pick) : txs, counted = pick ? own : txs.filter(t => t.kind === "variable" || t.kind === "special");
+        const cash = pick === "income" || pick === "transfer" ? 0 : round2(counted.filter(t => !inBudget(t)).reduce((s, t) => s + t.amount, 0));
         return { title: "Alle Buchungen", value: formatEur(counted.reduce((s, t) => s + t.amount, 0)),
-          sub: `${pick ? "" : "Ausgaben zusammen · "}${own.length} ${own.length === 1 ? "Buchung" : "Buchungen"}`,
+          sub: `${pick ? "" : "Ausgaben zusammen · "}${own.length} ${own.length === 1 ? "Buchung" : "Buchungen"}${cash ? ` · davon ${formatEur(cash)} bar, ohne Budget` : ""}`,
           body: `<select class="select" id="detail-filter" aria-label="Buchungen filtern"><option value="">Alle Kategorien</option>${keys.map(k => `<option value="${escapeHtml(k)}" ${k === pick ? "selected" : ""}>${escapeHtml(found.get(k))}</option>`).join("")}</select>${rows(own, pick.startsWith("cat-") || pick === "special")}` };
       }
       if (type === "special") return { title: "Sonderkosten", value: formatEur(sums.specialSpent), body: rows(sums.specials, true) };
@@ -1217,7 +1222,7 @@
       if (type === "top") {
         const sheet = ranking("top", id, "Ausgaben", { fix: "Fix", var: "Variabel", once: "Einmalig" }, [
           ...getFixed(state.selectedMonth).map(f => ["fix", fixedName(f), f.amount, `data-detail="fix:${f.idx}"`]),
-          ...[...new Set(txs.filter(t => t.kind === "variable").map(t => t.categoryId))].map(c => {
+          ...[...new Set(txs.filter(t => t.kind === "variable" && inBudget(t)).map(t => t.categoryId))].map(c => {
             const cat = categories.find(x => x.id === c);
             return ["var", cat ? cat.name : c, spentInCategory(txs, c), cat ? `data-detail="cat:${escapeHtml(c)}"` : ""];
           }),
@@ -1231,7 +1236,7 @@
         return { title: c.name, value: formatEur(used), sub: `von ${formatEur(valueAt(c, state.selectedMonth, "budget"))} geplant`, body: rows(own, true), button: ["Ausgabe buchen", () => openModal("variable", id, "", c.user)] };
       }
       if (type === "people") {
-        const own = txs.filter(t => t.kind === "variable"), names = [...new Set([...people.map(p => p.name), ...own.map(t => t.user)])];
+        const own = txs.filter(t => t.kind === "variable" && inBudget(t)), names = [...new Set([...people.map(p => p.name), ...own.map(t => t.user)])];
         const sum = f => round2(own.filter(f).reduce((s, t) => s + t.amount, 0));
         return { title: "Laufende Ausgaben", value: formatEur(sums.varSpent),
           body: list("Nach Person", "", names.map(n => listRow(n, "", formatEur(sum(t => t.user === n)))).join("")) + list("Nach Kategorie", "", categories.map(c => listRow(c.name, "", formatEur(sum(t => t.categoryId === c.id)))).join("")) };
@@ -1402,6 +1407,9 @@
     }
     // Wirkung aufs Budget: Einnahme positiv, Ausgabe negativ, Umbuchung null.
     function getBudgetDelta(tx) {
+      if (!inBudget(tx)) return 0;
+      const start = tx.next && getMonthStart(getBudgetMonth(tx));
+      if (start && (tx.account || "konto") === start.acc.id) return 0; // Steckt schon im Kontostand am Monatsanfang
       return tx.kind === "transfer" || tx.kind === "neutral" ? 0 : tx.kind === "income" ? tx.amount : -tx.amount;
     }
     function bookingsSheet(wb, all, month) {
@@ -1467,15 +1475,15 @@
       // Einmalige Posten einzeln mit Herkunft, Datum und Konto
       const detail = t => [xlText(t.description || getCategoryDisplay(t)), xlEuro(t.amount), xlDate(t.date), xlText(getAccountDisplay(t))];
       const block = (title, list, sum) => list.length ? [xlHead([title, "Betrag", "Datum", "Konto"]), ...list.map(detail), line("Summe", sum, XL.total), []] : [];
-      const neutral = txs.filter(t => t.kind === "neutral");
+      const neutral = txs.filter(t => t.kind === "neutral"), cashOnly = txs.filter(t => (t.kind === "variable" || t.kind === "special") && !inBudget(t));
       const [y, m] = state.selectedMonth.split("-").map(Number);
       const title = new Date(y, m - 1, 1).toLocaleDateString("de-AT", { month: "long", year: "numeric" });
       const cats = getCategories(state.selectedMonth).map(c => {
-        const spent = txs.filter(t => t.kind === "variable" && t.categoryId === c.id).reduce((s, t) => s + t.amount, 0);
+        const spent = spentInCategory(txs, c.id);
         return [xlText(c.name), xlEuro(c.budget), xlEuro(spent), xlEuro(c.budget - spent)];
       });
       const known = new Set(categories.map(c => c.id));
-      const other = txs.filter(t => t.kind === "variable" && !known.has(t.categoryId)).reduce((s, t) => s + t.amount, 0);
+      const other = txs.filter(t => t.kind === "variable" && !known.has(t.categoryId) && inBudget(t)).reduce((s, t) => s + t.amount, 0);
       if (other) cats.push([xlText("Andere Kategorien"), xlEuro(0), xlEuro(other), xlEuro(-other)]);
       const budgetTotal = getCategories(state.selectedMonth).reduce((s, c) => s + c.budget, 0);
       xlSheet(wb, "Übersicht", [
@@ -1488,6 +1496,7 @@
         line("Saldo", totalIncome - totalExpenses, XL.total), [],
         ...block("Sondereinnahmen", extras, extraIncome),
         ...block("Sonderkosten (einmalig)", specials, specialSpent),
+        ...block("Bar bezahlt, ohne Budget", cashOnly, round2(cashOnly.reduce((s, t) => s + t.amount, 0))),
         ...block("Einnahmen ohne Budget", neutral, round2(neutral.reduce((s, t) => s + t.amount, 0))),
         xlHead(["Bargeld", "Betrag"]),
         line("Veränderung im Monat", sumCash(txs)), line("Bestand heute", getCashBalance()), [],
@@ -1574,7 +1583,8 @@
       setVisible("tx-paid-field", !transfer && !income);
       setVisible("tx-from-field", transfer);
       setVisible("tx-to-field", transfer || income);
-      setVisible("tx-special-field", !transfer && !income); setVisible("tx-income-hint", income);
+      setVisible("tx-special-field", !transfer && !income); setVisible("tx-income-hint", income && account !== "cash");
+      setVisible("tx-cash-hint", !transfer && !income && isCashOnly(account, (document.getElementById("tx-date").value || getTodayStr()).slice(0, 7)));
       setVisible("tx-neutral-field", income); setVisible("tx-next-field", income);
       document.getElementById("tx-to-label").textContent = income ? "Eingang auf" : "Nach";
       fromSelect.innerHTML = accountOptions(account);
