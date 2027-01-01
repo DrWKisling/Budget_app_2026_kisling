@@ -253,6 +253,13 @@
     .tx-more > summary { font-size: 14px; color: var(--text-muted); } .tx-more .row-name { font-size: 14px; } .tx-more[open] { padding-bottom: 4px; }
     .group { border-bottom: 1px solid var(--border); } .group > summary { list-style: none; cursor: pointer; } .group > summary::-webkit-details-marker { display: none; }
     .group > summary::after { transform: rotate(135deg); } .group[open] > summary::after { transform: rotate(-45deg); margin-top: -1px; }
+    .list + .group { border-top: 1px solid var(--border); } .fold-body { padding: 4px 0 18px; } .fold-body > .btn { margin-top: 6px; }
+    .compare { display: flex; justify-content: center; gap: 6px; margin: 8px 0 16px; border-bottom: 0; }
+    .compare button { flex: 1; max-width: 84px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-muted); font: 400 12.5px/1 var(--sans); cursor: pointer; } .compare button.active { color: var(--text); }
+    .compare-bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 130px; margin-bottom: 9px; border-bottom: 1px solid var(--border); opacity: 0.45; } .active > .compare-bars { opacity: 1; }
+    .compare-bars i { width: 30%; max-width: 16px; border-radius: 3px 3px 0 0; } i.in { background: var(--sage); } i.out { background: var(--danger); }
+    .compare-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; } .compare-row .tabular { white-space: nowrap; } .compare-row i { display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 2px; }
+    .fold-body .muted { margin: 0 0 4px; font-size: 13px; } .compare-row + .muted { margin-top: 8px; }
     .group-rows { padding: 0 20px 10px 14px; } .group-rows .row { min-height: 46px; } .group-rows .row-name, .group-rows .row-amount { font-size: 15px; }
     /* Herunterziehen: Der Kreis füllt sich, dreht sich beim Abgleich und verschwindet */
     .pull { position: fixed; left: 50%; width: 26px; height: 26px; margin-left: -13px; opacity: 0; pointer-events: none; }
@@ -399,7 +406,7 @@
     function getIncomeCategory(tx) { return ["income", "neutral", "", undefined].includes(tx.categoryId) ? "" : tx.categoryId; }
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-11";
+    const APP_VERSION = "2027-01-01-12";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -1177,8 +1184,44 @@
       const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
       const month = `<div class="month">${flow(sums.start ? "Guthaben und Einnahmen" : "Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "top", "out")}
         ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}</div>`;
-      return list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
+      const limits = getCategories(state.selectedMonth).map(c => [c, round2(c.budget - spentInCategory(txs, c.id))]), total = round2(limits.reduce((s, [, rest]) => s + rest, 0));
+      const above = limits.filter(([, rest]) => rest < 0);
+      const over = above.length === 1 ? `${above[0][0].short || above[0][0].name} ${formatEurShort(-above[0][1])} drüber` : above.length ? `${above.length} über dem Budget` : "";
+      const fold = (key, name, sub, value, body) => `<details class="group" data-area="${key}" ${openAreas.has(key) ? "open" : ""}><summary class="row"><span class="row-main"><span class="row-name">${name}</span>${sub}</span><span class="row-amount tabular">${value}</span></summary><div class="fold-body">${body}</div></details>`;
+      return list("Monat", "", month)
+        + fold("budget-categories", "Kategorien", over ? `<span class="row-sub over">${escapeHtml(over)}</span>` : "", total < 0 ? `<span class="over">${formatEurShort(-total)} drüber</span>` : `${formatEurShort(total)} übrig`, cats + pageButton("edit-budgets-btn", "Budgets ändern"))
+        + fold("budget-months", "Monatsvergleich", "", "", `<div id="compare">${renderCompare()}</div>`);
     }
+
+    /* ---------- Monatsvergleich ---------- */
+    // Nur was im Monat wirklich dazukommt und weggeht: ohne Guthaben vom Vormonat und ohne Bewegungen der Bargeld-Rücklage.
+    // Das Gehalt vom 30. zählt zum Folgemonat.
+    function getMonthFlow(ym) {
+      const sums = getMonthSums(ym), extra = state.transactions.filter(t => t.kind === "income" && getBudgetMonth(t) === ym && inBudget(t)).reduce((s, t) => s + t.amount, 0);
+      return { ym, income: round2(getBaseIncome(ym) + extra), costs: round2(sums.fixed + sums.varSpent + sums.specialSpent) };
+    }
+    function getCompareMonths() {
+      const now = getTodayStr().slice(0, 7), months = [now], first = state.transactions.reduce((min, t) => t.date.slice(0, 7) < min ? t.date.slice(0, 7) : min, now);
+      while (months[0] > first && months.length < 12) months.unshift(shiftMonth(months[0], -1));
+      return months;
+    }
+    let compareMonth = "";
+    function renderCompare() {
+      const months = getCompareMonths().map(getMonthFlow), now = getTodayStr().slice(0, 7), most = Math.max(1, ...months.flatMap(m => [m.income, m.costs]));
+      const pick = months.find(m => m.ym === compareMonth) || months.find(m => m.ym === state.selectedMonth) || months[months.length - 1], rest = round2(pick.income - pick.costs);
+      const name = ym => MONTHS[Number(ym.slice(5)) - 1], bar = (v, cls) => `<i class="${cls}" style="height:${Math.max(1, v / most * 100).toFixed(1)}%"></i>`;
+      const value = (label, cls, amount) => `<div class="compare-row"><span><i class="${cls}"></i>${label}</span><span class="tabular">${amount}</span></div>`;
+      return `<div class="compare" role="group" aria-label="Einnahmen und Ausgaben je Monat">${months.map(m => `<button type="button" data-compare="${m.ym}" class="${m === pick ? "active" : ""}" aria-pressed="${m === pick}" aria-label="${name(m.ym)}: Einnahmen ${formatEur(m.income)}, Ausgaben ${formatEur(m.costs)}"><span class="compare-bars">${bar(m.income, "in")}${bar(m.costs, "out")}</span><span>${months.length > 6 ? name(m.ym)[0] : name(m.ym).slice(0, 3)}</span></button>`).join("")}</div>
+        <p class="muted">${name(pick.ym)} ${pick.ym.slice(0, 4)}${pick.ym === now ? ", läuft noch" : ""}</p>
+        ${value("Einnahmen", "in", formatEur(pick.income))}${value(pick.ym === now ? "Ausgaben bisher" : "Ausgaben", "out", formatEur(pick.costs))}${value("Differenz", "", `${rest < 0 ? "− " : "+ "}${formatEur(Math.abs(rest))}`)}
+        <p class="muted">Ohne Guthaben vom Vormonat.${pick.ym === now ? " Die Fixkosten sind schon für den ganzen Monat dabei." : ""}</p>`;
+    }
+    document.addEventListener("click", e => {
+      const btn = e.target.closest("[data-compare]");
+      if (!btn) return;
+      compareMonth = btn.dataset.compare;
+      document.getElementById("compare").innerHTML = renderCompare();
+    });
 
     function renderAccountsTab() {
       const known = accounts.filter(a => getBalance(a.id) !== null);
