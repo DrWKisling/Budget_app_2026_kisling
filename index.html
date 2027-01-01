@@ -406,7 +406,7 @@
     function getIncomeCategory(tx) { return ["income", "neutral", "", undefined].includes(tx.categoryId) ? "" : tx.categoryId; }
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-12";
+    const APP_VERSION = "2027-01-01-13";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -1184,12 +1184,12 @@
       const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
       const month = `<div class="month">${flow(sums.start ? "Guthaben und Einnahmen" : "Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "top", "out")}
         ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}</div>`;
-      const limits = getCategories(state.selectedMonth).map(c => [c, round2(c.budget - spentInCategory(txs, c.id))]), total = round2(limits.reduce((s, [, rest]) => s + rest, 0));
+      const limits = getCategories(state.selectedMonth).map(c => [c, round2(c.budget - spentInCategory(txs, c.id))]);
       const above = limits.filter(([, rest]) => rest < 0);
       const over = above.length === 1 ? `${above[0][0].short || above[0][0].name} ${formatEurShort(-above[0][1])} drüber` : above.length ? `${above.length} über dem Budget` : "";
       const fold = (key, name, sub, value, body) => `<details class="group" data-area="${key}" ${openAreas.has(key) ? "open" : ""}><summary class="row"><span class="row-main"><span class="row-name">${name}</span>${sub}</span><span class="row-amount tabular">${value}</span></summary><div class="fold-body">${body}</div></details>`;
       return list("Monat", "", month)
-        + fold("budget-categories", "Kategorien", over ? `<span class="row-sub over">${escapeHtml(over)}</span>` : "", total < 0 ? `<span class="over">${formatEurShort(-total)} drüber</span>` : `${formatEurShort(total)} übrig`, cats + pageButton("edit-budgets-btn", "Budgets ändern"))
+        + fold("budget-categories", "Kategorien", over ? `<span class="row-sub over">${escapeHtml(over)}</span>` : "", "", cats + pageButton("edit-budgets-btn", "Budgets ändern"))
         + fold("budget-months", "Monatsvergleich", "", "", `<div id="compare">${renderCompare()}</div>`);
     }
 
