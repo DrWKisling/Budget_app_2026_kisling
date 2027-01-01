@@ -231,10 +231,10 @@
     .bottom-nav { align-items: center; } .fab { position: static; justify-self: center; width: 46px; height: 46px; box-shadow: none; }
     .nav-btn { font-size: 11px; }
     /* Häufige Kategorien als Felder. Über dem Feld "Mehr" liegt unsichtbar die ganze Liste. */
-    .cat-grid.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .cat-grid:not(.tiles) .tile { display: none; }
-    .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 66px; padding: 4px 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 400 11.5px/1.2 var(--sans); cursor: pointer; }
-    .tile span { max-width: 100%; overflow: hidden; text-align: center; overflow-wrap: anywhere; } .tile.active { background: var(--text); border-color: var(--text); color: var(--surface); }
-    .tiles .select, .tile.rest { grid-area: 2 / 4; } .tiles .select { opacity: 0; z-index: 1; width: 100%; height: 66px; min-width: 0; padding: 0; cursor: pointer; } .tiles .select:focus-visible + .tile { border-color: var(--text); }
+    .cat-grid.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 3px; background: var(--surface-subtle); border-radius: var(--radius-sm); } .cat-grid:not(.tiles) .tile { display: none; }
+    .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 44px; padding: 0 2px; border: 0; border-radius: calc(var(--radius-sm) - 3px); background: none; color: var(--text-muted); font: 400 11px/1.2 var(--sans); cursor: pointer; }
+    .tile svg { width: 16px; height: 16px; } .tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tile.active { background: var(--surface); color: var(--text); }
+    .tiles .select, .tile.rest { grid-area: 2 / 4; } .tiles .select { opacity: 0; z-index: 1; width: 100%; height: 44px; min-width: 0; padding: 0; cursor: pointer; } .tiles .select:focus-visible + .tile { color: var(--text); }
     #desc-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #desc-chips::-webkit-scrollbar { display: none; } #desc-chips .chip { flex-shrink: 0; }
     /* Neue Ausgabe: erst Schnellauswahl, die Notiz-Vorschläge erscheinen sonst */
     .bar-row { padding-bottom: 8px; } .bar { height: 3px; border-radius: 3px; background: var(--sage); overflow: hidden; }
@@ -400,7 +400,7 @@
     function getIncomeCategory(tx) { return ["income", "neutral", "", undefined].includes(tx.categoryId) ? "" : tx.categoryId; }
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-9";
+    const APP_VERSION = "2027-01-01-10";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -1692,7 +1692,7 @@
       const top = [...categories].sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0)).slice(0, 6);
       return categories.filter(c => top.includes(c));
     }
-    function tileName(c) { return c.short || c.name; }
+    function tileName(c) { const name = c.short || c.name; return name.length > 13 ? name.split(" ")[0] : name; }
     // Notizen zum Antippen: zuerst, was in der Kategorie am häufigsten gebucht wurde.
     function getNoteChips(category) {
       const used = new Map();
