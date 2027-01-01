@@ -390,7 +390,7 @@
     const WITHDRAWAL = "Abhebung";
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-6";
+    const APP_VERSION = "2027-01-01-7";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -802,6 +802,8 @@
         return { ...a, balance: last.balance, at: last.at, ms: last.ms, ...(history.length ? { history } : {}) };
       });
       else if (local.accounts) merged.accounts = local.accounts;
+      // Gezählte Excel-Dateien je Monat: Die höhere Nummer gilt für beide Handys.
+      if (local.exports) merged.exports = Object.fromEntries(Object.entries({ ...remote.exports, ...local.exports }).map(([k, n]) => [k, Math.max(n, (remote.exports || {})[k] || 0)]));
       return merged;
     }
     function isOlderVersion(own, min) {
@@ -1548,10 +1550,16 @@
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       return true;
     }
-    async function saveWorkbook(wb, name) {
+    // Dateiname: Budget_012027_1, beim nächsten Mal Budget_012027_2. Die Nummer zählt erst, wenn die Datei gesichert ist.
+    async function saveWorkbook(wb, key) {
+      const number = ((state.settings.exports || {})[key] || 0) + 1, name = `Budget_${key}_${number}.xlsx`;
       const data = XLSX.write(wb, { bookType: "xlsx", type: "array" });
       const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-      if (await saveFile(new Blob([data], { type }), name)) showToast("Excel-Datei (.xlsx) erstellt");
+      if (!await saveFile(new Blob([data], { type }), name)) return;
+      const exports = state.settings.exports || {};
+      state.settings = { ...state.settings, exports: { ...exports, [key]: Math.max(number, exports[key] || 0) } };
+      saveState(); scheduleSync();
+      showToast(`${name.replace(".xlsx", "")} erstellt`);
     }
     function exportAllExcel() {
       if (typeof XLSX === "undefined") { showToast("Excel-Bibliothek nicht geladen"); return; }
@@ -1559,7 +1567,7 @@
       bookingsSheet(wb, sortByDateTimeAsc(state.transactions));
       journalSheet(wb, "");
       accountsSheet(wb);
-      saveWorkbook(wb, "Kisling_alle_Buchungen.xlsx");
+      saveWorkbook(wb, "alles");
     }
     function exportExcel() {
       if (typeof XLSX === "undefined") { showToast("Excel-Bibliothek nicht geladen"); return; }
@@ -1570,7 +1578,7 @@
       journalSheet(wb, state.selectedMonth);
       fixedSheet(wb);
       accountsSheet(wb);
-      saveWorkbook(wb, `Kisling_${state.selectedMonth}.xlsx`);
+      saveWorkbook(wb, state.selectedMonth.split("-").reverse().join(""));
     }
     async function exportSeedCsv() {
       const blob = new Blob([buildFullSortedCsv(state.transactions)], { type: "text/csv;charset=utf-8" });
