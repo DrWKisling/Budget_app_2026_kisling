@@ -249,13 +249,12 @@
     .pull.busy circle { stroke-dashoffset: 20 !important; } .pull.busy svg { animation: pull-spin 0.8s linear infinite; }
     @keyframes pull-spin { to { transform: rotate(270deg); } }
     .pull-back { transition: transform 0.25s ease; }
-    /* Größte Kosten: eigene Farben, weil Grün und Rot schon für frei und überzogen stehen */
-    :root { --cost-fix: #2F66A3; --cost-var: #B98524; --cost-once: #B572B4; }
-    .cost-fix { background: var(--cost-fix) !important; } .cost-var { background: var(--cost-var) !important; } .cost-once { background: var(--cost-once) !important; }
+    /* Ausgaben als Rangliste in einer neutralen Farbe: Grün und Rot stehen für frei und überzogen */
     .seg-toggle.four { grid-template-columns: repeat(4, 1fr); }
-    .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text-muted); margin: 4px 0 10px; } .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
-    .bar.cost { height: 8px; border-radius: 0 4px 4px 0; background: transparent; } .bar.cost > div { border-radius: 0 4px 4px 0; min-width: 2px; }
+    .bar.cost { height: 5px; border-radius: 0 3px 3px 0; background: transparent; } .bar.cost > div { border-radius: 0 3px 3px 0; min-width: 2px; background: #8B8880; }
+    .cat-row .row { min-height: 40px; padding: 4px 0; } .cat-row { padding-bottom: 12px; }
     .top-row { padding-bottom: 6px; } .top-row + .btn { margin-top: 14px; } .top-row .row { min-height: 38px; padding: 4px 0; }
+    .container > .list:first-child { margin-top: 12px; } .no-month .month-switcher { visibility: hidden; } .gap { height: 28px; }
     #detail-filter { margin-bottom: 10px; }
   </style>
 </head>
@@ -387,7 +386,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-1";
+    const APP_VERSION = "2027-01-01-2";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -1074,6 +1073,7 @@
     function formatShortDate(at) { return `${at.slice(8, 10)}.${at.slice(5, 7)}.`; }
     function renderAll() {
       document.getElementById("month-label").textContent = formatMonthLabel(state.selectedMonth);
+      document.querySelector(".topbar").classList.toggle("no-month", state.activeTab === "konten"); // Konten zeigen immer heute
       document.querySelectorAll("[data-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === state.activeTab));
       document.getElementById("page-title").textContent = { heute: "Heute", budget: "Budget", konten: "Konten", fix: "Fixkosten", sync: "Daten" }[state.activeTab];
       const view = document.getElementById("app-view");
@@ -1144,17 +1144,15 @@
         const used = spentInCategory(txs, c.id), rest = c.budget - used;
         // Im Budget: grau ausgegeben, grün noch übrig. Überzogen: grün das Budget, rot alles darüber.
         const first = rest < 0 ? (c.budget / used) * 100 : c.budget > 0 ? (used / c.budget) * 100 : 0;
-        return `<div class="bar-row">${listRow(c.name, `${formatEurShort(used)} von ${formatEurShort(c.budget)} ausgegeben`, `${rest < 0 ? "−" : ""}${formatEurShort(Math.abs(rest))}`, `data-detail="cat:${escapeHtml(c.id)}"`, rest < 0 ? "over" : "")}
+        return `<div class="bar-row cat-row">${listRow(c.name, "", `${rest < 0 ? "−" : ""}${formatEurShort(Math.abs(rest))}`, `data-detail="cat:${escapeHtml(c.id)}"`, rest < 0 ? "over" : "")}
           <div class="bar ${rest < 0 ? "split" : ""}"><div style="width:${first.toFixed(1)}%"></div></div></div>`;
       }).join("");
       // Beide Balken im selben Maßstab, damit man das Verhältnis sieht.
       const costs = round2(fixed + spent), most = Math.max(income, costs) || 1;
       const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
-      const month = `<div class="month">${flow(sums.start ? "Guthaben und Einnahmen" : "Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "costs", "out")}
-        ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}
-        ${costs > 0 ? listRow("Größte Kosten", "was am meisten ausmacht", "", `data-detail="top"`) : ""}</div>`;
-      return ring("Ausgaben", formatEurShort(costs), `von ${formatEurShort(income)}`, budgetParts({ available: income, spent: costs, left }), left < 0)
-        + list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
+      const month = `<div class="month">${flow(sums.start ? "Guthaben und Einnahmen" : "Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "top", "out")}
+        ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}</div>`;
+      return list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
     }
 
     function renderAccountsTab() {
@@ -1162,7 +1160,7 @@
       const total = known.reduce((s, a) => s + getBalance(a.id), 0);
       const row = a => {
         const v = getBalance(a.id);
-        return listRow(a.name, a.at ? `abgeglichen am ${formatShortDate(a.at)}` : "noch kein Stand", v === null ? "–" : formatEur(v), `data-balance="${escapeHtml(a.id)}"`, v < 0 ? "over" : "");
+        return listRow(a.name, a.at ? (a.at.slice(0, 7) < shiftMonth(getTodayStr().slice(0, 7), -1) ? `zuletzt abgeglichen am ${formatShortDate(a.at)}` : "") : "noch kein Stand", v === null ? "–" : formatEur(v), `data-balance="${escapeHtml(a.id)}"`, v < 0 ? "over" : "");
       };
       return ring("Alles zusammen", formatEurShort(total), "Stand heute", [["free", total > 0 ? 1 : 0]], total < 0)
         + [...new Set(accounts.map(a => a.group))].map(g => list(g, "", accounts.filter(a => a.group === g).map(row).join(""))).join("")
@@ -1209,22 +1207,14 @@
           }),
           ...sums.specials.map(t => ["once", t.description || "Sonderkosten", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`])
         ].filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]);
-        const own = pick ? items.filter(x => x[0] === pick) : items, shown = all ? own : own.slice(0, 10), rest = own.slice(shown.length);
+        const own = pick ? items.filter(x => x[0] === pick) : items, shown = all ? own : own.slice(0, 8), rest = own.slice(shown.length);
         const add = l => round2(l.reduce((s, x) => s + x[2], 0)), most = own.length ? own[0][2] : 1;
-        return { title: "Größte Kosten", value: formatEur(add(own)),
+        const byKind = pick ? "" : Object.entries({ fix: "fix", var: "variabel", once: "einmalig" }).map(([k, n]) => [add(items.filter(x => x[0] === k)), n]).filter(([v]) => v).map(([v, n]) => `${formatEurShort(v)} ${n}`).join(" · ");
+        return { title: "Ausgaben", value: formatEur(add(own)), sub: byKind,
           body: `<div class="seg-toggle four" role="group" aria-label="Kosten filtern">${[["", "Alle"], ...Object.entries(names)].map(([k, n]) => `<button type="button" class="seg-btn ${k === (pick || "") ? "active" : ""}" data-detail="top:${k}" aria-pressed="${k === (pick || "")}">${n}</button>`).join("")}</div>`
-            + (pick ? "" : `<div class="legend">${Object.entries(names).map(([k, n]) => `<span><i class="cost-${k}"></i>${n} <span class="tabular">${formatEurShort(add(items.filter(x => x[0] === k)))}</span></span>`).join("")}</div>`)
-            + (shown.length ? shown.map(([k, name, amount, action]) => `<div class="bar-row top-row">${listRow(name, "", formatEur(amount), action)}<div class="bar cost"><div class="cost-${k}" style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`).join("") : `<div class="empty-state">Keine Kosten in diesem Monat.</div>`)
-            + (rest.length ? `<button type="button" class="btn btn-block" data-detail="top:${pick || ""}:all">${rest.length} weitere zeigen, zusammen ${formatEur(add(rest))}</button>` : "") };
-      }
-      if (type === "costs") {
-        const group = (name, amount, inner, open) => `<details class="group" ${open ? "open" : ""}><summary class="row"><span class="row-name">${name}</span><span class="row-amount tabular">${formatEur(amount)}</span></summary><div class="group-rows">${inner}</div></details>`;
-        const byDay = [...getFixed(state.selectedMonth)].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
-        const used = categories.map(c => [c, spentInCategory(txs, c.id)]).filter(([, v]) => v);
-        return { title: "Ausgaben", value: formatEur(sums.fixed + sums.spent),
-          body: group("Fixkosten", sums.fixed, byDay.map(f => listRow(fixedName(f), formatFixedDate(state.selectedMonth, f.day), formatEur(f.amount))).join(""))
-            + group("Laufende Ausgaben", sums.varSpent, used.map(([c, v]) => listRow(c.name, "", formatEur(v), `data-detail="cat:${escapeHtml(c.id)}"`)).join("") + listRow("Nach Person", "", "ansehen", `data-detail="people"`, "quiet"))
-            + group("Sonderkosten", sums.specialSpent, rows(sums.specials, true), sums.specials.length) };
+            + (shown.length ? shown.map(([k, name, amount, action]) => `<div class="bar-row top-row">${listRow(name, "", formatEur(amount), action)}<div class="bar cost"><div data-kind-of="${k}" style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`).join("") : `<div class="empty-state">Keine Kosten in diesem Monat.</div>`)
+            + (rest.length ? `<button type="button" class="btn btn-block" data-detail="top:${pick || ""}:all">${rest.length} weitere zeigen, zusammen ${formatEur(add(rest))}</button>` : "")
+            + (pick === "var" && own.length ? `<div class="month">${listRow("Nach Person", "", "", `data-detail="people"`)}</div>` : "") };
       }
       if (type === "cat") {
         const c = categories.find(x => x.id === id), own = txs.filter(t => t.kind === "variable" && t.categoryId === id), used = spentInCategory(txs, id);
@@ -1280,6 +1270,8 @@
     }
     // Das Konto steht schon in der zweiten Zeile, darum fällt „(Postbank)“ hinter dem Namen weg.
     function fixedName(f) { return f.name.replace(` (${accountName(f.account || "konto")})`, ""); }
+    const openAreas = new Set();
+    document.addEventListener("toggle", e => { const a = e.target.dataset && e.target.dataset.area; if (a) openAreas[e.target.open ? "add" : "delete"](a); }, true);
     function renderFixTab() {
       const ym = state.selectedMonth, due = getFixed(ym), later = fixedCosts.map((f, idx) => ({ ...f, idx, amount: valueAt(f, ym) })).filter(f => isActive(f, ym) && !isDue(f, ym) && nextDue(f, ym)), today = getTodayStr();
       const add = l => round2(l.reduce((s, f) => s + f.amount, 0)), byDay = l => [...l].sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
@@ -1288,8 +1280,8 @@
       const areas = [...new Set([...FIX_AREAS, ...due.map(f => f.area)])].filter(a => due.some(f => f.area === a));
       return ring("Fixkosten", formatEurShort(total), paid >= total ? "alles abgebucht" : `noch ${formatEurShort(total - paid)} offen`, [["free", total > 0 ? paid / total : 0]])
         + (fixByDate ? list("Nach Datum", "", byDay(due).map(row).join(""))
-          : areas.map(a => { const l = byDay(due.filter(f => f.area === a)); return list(a, formatEur(add(l)), l.map(row).join("")); }).join(""))
-        + (later.length ? list("Diesen Monat nicht abgebucht", "", byDay(later).map(row).join("")) : "")
+          : areas.map(a => { const l = byDay(due.filter(f => f.area === a)); return `<details class="group" data-area="${escapeHtml(a)}" ${openAreas.has(a) ? "open" : ""}><summary class="row"><span class="row-name">${escapeHtml(a)}</span><span class="row-amount tabular">${formatEur(add(l))}</span></summary><div class="group-rows">${l.map(row).join("")}</div></details>`; }).join(""))
+        + `<div class="gap"></div>` + (later.length ? list("Diesen Monat nicht abgebucht", "", byDay(later).map(row).join("")) : "")
         + `<button type="button" class="btn btn-block" id="fix-order-btn">${fixByDate ? "Nach Bereich ordnen" : "Nach Datum ordnen"}</button>` + pageButton("edit-settings-btn", "Einnahmen und Fixkosten ändern");
     }
 
