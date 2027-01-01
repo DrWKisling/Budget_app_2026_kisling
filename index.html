@@ -249,6 +249,13 @@
     .pull.busy circle { stroke-dashoffset: 20 !important; } .pull.busy svg { animation: pull-spin 0.8s linear infinite; }
     @keyframes pull-spin { to { transform: rotate(270deg); } }
     .pull-back { transition: transform 0.25s ease; }
+    /* Größte Kosten: eigene Farben, weil Grün und Rot schon für frei und überzogen stehen */
+    :root { --cost-fix: #2F66A3; --cost-var: #B98524; --cost-once: #B572B4; }
+    .cost-fix { background: var(--cost-fix) !important; } .cost-var { background: var(--cost-var) !important; } .cost-once { background: var(--cost-once) !important; }
+    .seg-toggle.four { grid-template-columns: repeat(4, 1fr); }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--text-muted); margin: 4px 0 10px; } .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
+    .bar.cost { height: 8px; border-radius: 0 4px 4px 0; background: transparent; } .bar.cost > div { border-radius: 0 4px 4px 0; min-width: 2px; }
+    .top-row { padding-bottom: 6px; } .top-row + .btn { margin-top: 14px; } .top-row .row { min-height: 38px; padding: 4px 0; }
     #detail-filter { margin-bottom: 10px; }
   </style>
 </head>
@@ -380,7 +387,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2026-12-31-16";
+    const APP_VERSION = "2027-01-01-1";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -1144,7 +1151,8 @@
       const costs = round2(fixed + spent), most = Math.max(income, costs) || 1;
       const flow = (name, amount, text, key, cls) => `<div class="bar-row">${listRow(name, "", text, `data-detail="${key}"`)}<div class="bar flow ${cls}"><div style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`;
       const month = `<div class="month">${flow(sums.start ? "Guthaben und Einnahmen" : "Einnahmen", income, formatEur(income), "income", "in")}${flow("Ausgaben", costs, `− ${formatEur(costs)}`, "costs", "out")}
-        ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}</div>`;
+        ${listRow("Saldo", "", `${left < 0 ? "− " : ""}${formatEur(Math.abs(left))}`, "", left < 0 ? "over" : "")}
+        ${costs > 0 ? listRow("Größte Kosten", "was am meisten ausmacht", "", `data-detail="top"`) : ""}</div>`;
       return ring("Ausgaben", formatEurShort(costs), `von ${formatEurShort(income)}`, budgetParts({ available: income, spent: costs, left }), left < 0)
         + list("Monat", "", month) + list("Kategorien", "übrig", cats) + pageButton("edit-budgets-btn", "Budgets ändern");
     }
@@ -1190,6 +1198,24 @@
           body: listRow("Diesen Monat", "", skipped ? "ausgesetzt" : isDue(f, ym) ? formatFixedDate(ym, f.day) : "nicht fällig") + listRow("Rhythmus", "", RHYTHMS[f.every || 1] || `alle ${f.every} Monate`)
             + listRow("Konto", "", escapeHtml(accountName(f.account || "konto"))),
           button: skipped || isDue(f, ym) ? [skipped ? `Im ${month} doch abbuchen` : `Im ${month} aussetzen`, () => { toggleSkip(f, ym); showToast(skipped ? "Wird wieder mitgerechnet" : `Im ${month} ausgesetzt`); }] : undefined };
+      }
+      if (type === "top") {
+        const [pick, all] = (id || "").split(":"), names = { fix: "Fix", var: "Variabel", once: "Einmalig" };
+        const items = [
+          ...getFixed(state.selectedMonth).map(f => ["fix", fixedName(f), f.amount, `data-detail="fix:${f.idx}"`]),
+          ...[...new Set(txs.filter(t => t.kind === "variable").map(t => t.categoryId))].map(c => {
+            const cat = categories.find(x => x.id === c);
+            return ["var", cat ? cat.name : c, spentInCategory(txs, c), cat ? `data-detail="cat:${escapeHtml(c)}"` : ""];
+          }),
+          ...sums.specials.map(t => ["once", t.description || "Sonderkosten", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`])
+        ].filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]);
+        const own = pick ? items.filter(x => x[0] === pick) : items, shown = all ? own : own.slice(0, 10), rest = own.slice(shown.length);
+        const add = l => round2(l.reduce((s, x) => s + x[2], 0)), most = own.length ? own[0][2] : 1;
+        return { title: "Größte Kosten", value: formatEur(add(own)),
+          body: `<div class="seg-toggle four" role="group" aria-label="Kosten filtern">${[["", "Alle"], ...Object.entries(names)].map(([k, n]) => `<button type="button" class="seg-btn ${k === (pick || "") ? "active" : ""}" data-detail="top:${k}" aria-pressed="${k === (pick || "")}">${n}</button>`).join("")}</div>`
+            + (pick ? "" : `<div class="legend">${Object.entries(names).map(([k, n]) => `<span><i class="cost-${k}"></i>${n} <span class="tabular">${formatEurShort(add(items.filter(x => x[0] === k)))}</span></span>`).join("")}</div>`)
+            + (shown.length ? shown.map(([k, name, amount, action]) => `<div class="bar-row top-row">${listRow(name, "", formatEur(amount), action)}<div class="bar cost"><div class="cost-${k}" style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`).join("") : `<div class="empty-state">Keine Kosten in diesem Monat.</div>`)
+            + (rest.length ? `<button type="button" class="btn btn-block" data-detail="top:${pick || ""}:all">${rest.length} weitere zeigen, zusammen ${formatEur(add(rest))}</button>` : "") };
       }
       if (type === "costs") {
         const group = (name, amount, inner, open) => `<details class="group" ${open ? "open" : ""}><summary class="row"><span class="row-name">${name}</span><span class="row-amount tabular">${formatEur(amount)}</span></summary><div class="group-rows">${inner}</div></details>`;
