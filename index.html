@@ -250,7 +250,7 @@
     @keyframes pull-spin { to { transform: rotate(270deg); } }
     .pull-back { transition: transform 0.25s ease; }
     /* Ausgaben als Rangliste in einer neutralen Farbe: Grün und Rot stehen für frei und überzogen */
-    .seg-toggle.four { grid-template-columns: repeat(4, 1fr); }
+    
     .bar.cost { height: 5px; border-radius: 0 3px 3px 0; background: transparent; } .bar.cost > div { border-radius: 0 3px 3px 0; min-width: 2px; background: #8B8880; }
     .cat-row .row { min-height: 40px; padding: 4px 0; } .cat-row { padding-bottom: 12px; }
     .top-row { padding-bottom: 6px; } .top-row + .btn { margin-top: 14px; } .top-row .row { min-height: 38px; padding: 4px 0; }
@@ -386,7 +386,7 @@
     let accounts = DEFAULT_ACCOUNTS;
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-2";
+    const APP_VERSION = "2027-01-01-3";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -1173,6 +1173,19 @@
       const names = getIncomes(state.selectedMonth).filter(i => isInStart(i, acc)).map(i => i.name).join(", ");
       return [acc.name, names && `${names} schon dabei`, open && "Stand bisher"].filter(Boolean).join(" · ");
     }
+    // Einnahmen und Ausgaben im selben Aufbau: Summe, Auswahl nach Art, Posten nach Größe mit Balken.
+    // items: [Art, Name, Betrag, Aktion, Zusatz]
+    function ranking(key, id, title, names, items) {
+      const [pick, all] = (id || "").split(":"), add = l => round2(l.reduce((s, x) => s + x[2], 0));
+      const own = items.filter(x => x[2] && (!pick || x[0] === pick)).sort((a, b) => b[2] - a[2]);
+      const shown = all ? own : own.slice(0, 8), rest = own.slice(shown.length), most = Math.max(1, own.length ? own[0][2] : 1);
+      const kinds = Object.entries(names), sub = pick ? "" : kinds.map(([k, n]) => [add(items.filter(x => x[0] === k)), k === "start" ? n : n.toLowerCase()])
+        .filter(([v]) => v).map(([v, n]) => `${formatEurShort(v)} ${n}`).join(" · ");
+      return { title, value: formatEur(add(own)), sub,
+        body: `<div class="seg-toggle" style="grid-template-columns: repeat(${kinds.length + 1}, 1fr)" role="group" aria-label="Nach Art filtern">${[["", "Alle"], ...kinds].map(([k, n]) => `<button type="button" class="seg-btn ${k === pick ? "active" : ""}" data-detail="${key}:${k}" aria-pressed="${k === pick}">${n}</button>`).join("")}</div>`
+          + (shown.length ? shown.map(([k, name, amount, action, note]) => `<div class="bar-row top-row">${listRow(name, note || "", formatEur(amount), action)}<div class="bar cost"><div data-kind-of="${k}" style="width:${(Math.max(0, amount) / most * 100).toFixed(1)}%"></div></div></div>`).join("") : `<div class="empty-state">Nichts in diesem Monat.</div>`)
+          + (rest.length ? `<button type="button" class="btn btn-block" data-detail="${key}:${pick}:all">${rest.length} weitere zeigen, zusammen ${formatEur(add(rest))}</button>` : "") };
+    }
     function getDetail(key) {
       const [type, id] = key.split(/:(.*)/), sums = getMonthSums(state.selectedMonth), { txs } = sums, newest = l => [...l].reverse();
       const rows = (l, hideKind) => l.length ? newest(l).map(t => txRow(t, true, hideKind)).join("") : `<div class="empty-state">Keine Buchungen in diesem Monat.</div>`;
@@ -1186,10 +1199,14 @@
           body: `<select class="select" id="detail-filter" aria-label="Buchungen filtern"><option value="">Alle Kategorien</option>${keys.map(k => `<option value="${escapeHtml(k)}" ${k === pick ? "selected" : ""}>${escapeHtml(found.get(k))}</option>`).join("")}</select>${rows(own, pick.startsWith("cat-") || pick === "special")}` };
       }
       if (type === "special") return { title: "Sonderkosten", value: formatEur(sums.specialSpent), body: rows(sums.specials, true) };
-      if (type === "income") return { title: sums.start ? "Guthaben und Einnahmen" : "Einnahmen", value: formatEur(sums.income),
-        body: (sums.start ? list("Guthaben", "", listRow("Kontostand am Monatsanfang", startNote(sums.start), formatEur(sums.start.amount))) : "")
-          + list(sums.start ? "Kommt im Monat dazu" : "Regelmäßig", formatEur(sums.base), sums.regular.map(i => listRow(i.name, i.day ? `am ${i.day}.` : "", formatEur(i.amount))).join(""))
-          + (sums.extras.length ? list("Sondereinnahmen", formatEur(sums.extraIncome), rows(sums.extras)) : "") };
+      if (type === "income") {
+        const names = { ...(sums.start ? { start: "Kontostand" } : {}), base: "Regelmäßig", once: "Einmalig" };
+        return ranking("income", id, sums.start ? "Guthaben und Einnahmen" : "Einnahmen", names, [
+          ...(sums.start ? [["start", "Kontostand am Monatsanfang", sums.start.amount, "", startNote(sums.start)]] : []),
+          ...sums.regular.map(i => ["base", i.name, i.amount, ""]),
+          ...sums.extras.map(t => ["once", t.description || "Sondereinnahme", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`])
+        ]);
+      }
       if (type === "fix") {
         const f = fixedCosts[Number(id)], ym = state.selectedMonth, skipped = (f.skip || []).includes(ym), month = MONTHS[Number(ym.slice(5)) - 1];
         return { title: fixedName(f), value: formatEur(valueAt(f, ym)), sub: f.area,
@@ -1198,23 +1215,16 @@
           button: skipped || isDue(f, ym) ? [skipped ? `Im ${month} doch abbuchen` : `Im ${month} aussetzen`, () => { toggleSkip(f, ym); showToast(skipped ? "Wird wieder mitgerechnet" : `Im ${month} ausgesetzt`); }] : undefined };
       }
       if (type === "top") {
-        const [pick, all] = (id || "").split(":"), names = { fix: "Fix", var: "Variabel", once: "Einmalig" };
-        const items = [
+        const sheet = ranking("top", id, "Ausgaben", { fix: "Fix", var: "Variabel", once: "Einmalig" }, [
           ...getFixed(state.selectedMonth).map(f => ["fix", fixedName(f), f.amount, `data-detail="fix:${f.idx}"`]),
           ...[...new Set(txs.filter(t => t.kind === "variable").map(t => t.categoryId))].map(c => {
             const cat = categories.find(x => x.id === c);
             return ["var", cat ? cat.name : c, spentInCategory(txs, c), cat ? `data-detail="cat:${escapeHtml(c)}"` : ""];
           }),
           ...sums.specials.map(t => ["once", t.description || "Sonderkosten", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`])
-        ].filter(x => x[2] > 0).sort((a, b) => b[2] - a[2]);
-        const own = pick ? items.filter(x => x[0] === pick) : items, shown = all ? own : own.slice(0, 8), rest = own.slice(shown.length);
-        const add = l => round2(l.reduce((s, x) => s + x[2], 0)), most = own.length ? own[0][2] : 1;
-        const byKind = pick ? "" : Object.entries({ fix: "fix", var: "variabel", once: "einmalig" }).map(([k, n]) => [add(items.filter(x => x[0] === k)), n]).filter(([v]) => v).map(([v, n]) => `${formatEurShort(v)} ${n}`).join(" · ");
-        return { title: "Ausgaben", value: formatEur(add(own)), sub: byKind,
-          body: `<div class="seg-toggle four" role="group" aria-label="Kosten filtern">${[["", "Alle"], ...Object.entries(names)].map(([k, n]) => `<button type="button" class="seg-btn ${k === (pick || "") ? "active" : ""}" data-detail="top:${k}" aria-pressed="${k === (pick || "")}">${n}</button>`).join("")}</div>`
-            + (shown.length ? shown.map(([k, name, amount, action]) => `<div class="bar-row top-row">${listRow(name, "", formatEur(amount), action)}<div class="bar cost"><div data-kind-of="${k}" style="width:${(amount / most * 100).toFixed(1)}%"></div></div></div>`).join("") : `<div class="empty-state">Keine Kosten in diesem Monat.</div>`)
-            + (rest.length ? `<button type="button" class="btn btn-block" data-detail="top:${pick || ""}:all">${rest.length} weitere zeigen, zusammen ${formatEur(add(rest))}</button>` : "")
-            + (pick === "var" && own.length ? `<div class="month">${listRow("Nach Person", "", "", `data-detail="people"`)}</div>` : "") };
+        ]);
+        if (id && id.startsWith("var") && sums.varSpent) sheet.body += `<div class="month">${listRow("Nach Person", "", "", `data-detail="people"`)}</div>`;
+        return sheet;
       }
       if (type === "cat") {
         const c = categories.find(x => x.id === id), own = txs.filter(t => t.kind === "variable" && t.categoryId === id), used = spentInCategory(txs, id);
