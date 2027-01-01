@@ -316,12 +316,9 @@
           <label id="tx-account-label">Bezahlt mit</label>
           <div class="seg-toggle two" id="tx-account-toggle" role="group" aria-labelledby="tx-account-label" style="margin-bottom:0;"></div>
         </div>
-        <div class="seg-toggle" id="tx-move" role="group" aria-label="Art der Umbuchung">
-          <button type="button" class="seg-btn" data-move="out">Abheben</button><button type="button" class="seg-btn" data-move="in">Einzahlen</button><button type="button" class="seg-btn" data-move="other">Andere</button>
-        </div>
-        <p class="muted" id="tx-move-hint"></p>
         <div class="field" id="tx-from-field"><label for="tx-from">Von</label><select class="select" id="tx-from"></select></div>
         <div class="field" id="tx-to-field"><label for="tx-to" id="tx-to-label">Nach</label><select class="select" id="tx-to"></select></div>
+        <p class="muted" id="tx-move-hint"></p>
         <label class="check-row" id="tx-neutral-field"><input type="checkbox" id="tx-neutral" /><span>Zählt nicht zum Monatsbudget</span></label>
         <label class="check-row" id="tx-next-field"><input type="checkbox" id="tx-next" /><span>Ist fürs Budget des nächsten Monats, z. B. Gehalt vom 30.</span></label>
         <p class="muted" id="tx-income-hint">Zählt als Sondereinnahme. Die regelmäßigen Einnahmen rechnet die App von selbst.</p>
@@ -389,9 +386,11 @@
     let incomeNote = "";
     const DEFAULT_ACCOUNTS = [{ id: "konto", name: "Konto", group: "Alltag" }, { id: "cash", name: "Bargeld", group: "Alltag" }];
     let accounts = DEFAULT_ACCOUNTS;
+    // Abgehobenes Geld ist eine normale Ausgabe der Bank99. Das Konto Bargeld ist die Rücklage und ändert sich dabei nicht.
+    const WITHDRAWAL = "Abhebung";
     const SPECIAL_CATEGORY = { id: "special", name: "Sonder & Einmal", emoji: "✦", budget: 0, chips: ["Reise", "Geschenk", "Anschaffung", "Einmalig"] };
     const FIX_AREAS = ["Wohnen & Energie", "Schule & Betreuung", "Versicherung & Vorsorge", "Sport & Club", "Online, Cloud & Telekom", "Fahrzeuge & Mobilität"];
-    const APP_VERSION = "2027-01-01-5";
+    const APP_VERSION = "2027-01-01-6";
     const STORAGE_KEY = "wm_haushaltsbudget_v2026_12_v13";
     // Die Spalte hieß früher "Typ". App-Fassungen vor -16 brechen bei "Art" ab, statt neuere Angaben zu überschreiben.
     const CSV_HEADER = "Buchungs-ID;Buchungsdatum;Uhrzeit;Art;Kategorie;Beschreibung;Person;Betrag (€);Konto";
@@ -953,13 +952,12 @@
     // Eine Rechnung für alle Ansichten: Einnahmen minus Fixkosten minus laufende Ausgaben minus Sonderkosten.
     // Startet das Budget mit dem Kontostand, ist Bargeld eine eigene Reserve: Es senkt nur den Bargeldstand.
     function isCashOnly(account, ym) { return account === "cash" && accounts.some(a => a.budgetFrom && ym >= a.budgetFrom); }
-    // Bargeld und Bank99: Was abgehoben wird, fehlt dem Budget. Was eingezahlt wird, kommt wieder dazu.
+    // Was von der Bank99 in die Bargeld-Rücklage geht, fehlt dem Budget. Was von dort eingezahlt wird, kommt dazu.
     function getMove(tx) {
       if (tx.kind !== "transfer") return "";
       const way = `${tx.account}>${getTarget(tx)}`;
       return way === "konto>cash" ? "out" : way === "cash>konto" ? "in" : "other";
     }
-    const MOVE_NAMES = { out: "Abhebung", in: "Einzahlung", other: "Umbuchung" };
     function getMoveDelta(tx) { const m = getMove(tx); return !isCashOnly("cash", getBudgetMonth(tx)) ? 0 : m === "out" ? -tx.amount : m === "in" ? tx.amount : 0; }
     function inBudget(tx) { return !isCashOnly(tx.account, getBudgetMonth(tx)); }
     function getMonthSums(ym) {
@@ -1135,7 +1133,7 @@
     function txRow(tx, withPerson, hideKind, accountId) {
       const category = categories.find(c => c.id === tx.categoryId);
       const kind = tx.kind === "variable" ? (category ? category.short : getCategoryDisplay(tx))
-        : tx.kind === "special" ? "Sonderkosten" : tx.kind === "transfer" ? (getMove(tx) === "other" ? getAccountDisplay(tx) : MOVE_NAMES[getMove(tx)]) : tx.next ? "für den nächsten Monat" : "Einnahme";
+        : tx.kind === "special" ? "Sonderkosten" : tx.kind === "transfer" ? (getMove(tx) === "in" ? "Einzahlung" : getAccountDisplay(tx)) : tx.next ? "für den nächsten Monat" : "Einnahme";
       // Im Blatt eines Kontos zählt, ob das Geld dort ankommt.
       const income = tx.kind === "income" || tx.kind === "neutral" || (accountId ? getAccountDelta(tx, accountId) > 0 : getMoveDelta(tx) > 0), name = tx.description || kind;
       const sub = [shortDay(tx.date), name === kind || hideKind ? "" : kind, tx.kind !== "transfer" && tx.kind !== "neutral" && !inBudget(tx) ? "bar" : "", withPerson ? tx.user : ""].filter(Boolean).join(" · ");
@@ -1182,7 +1180,7 @@
       };
       return ring("Alles zusammen", formatEurShort(total), "Stand heute", [["free", total > 0 ? 1 : 0]], total < 0)
         + [...new Set(accounts.map(a => a.group))].map(g => list(g, "", accounts.filter(a => a.group === g).map(row).join(""))).join("")
-        + pageButton("transfer-btn", "Abheben oder umbuchen");
+        + pageButton("transfer-btn", "Umbuchen");
     }
 
     /* ---------- Details: ein Blatt für alles, was man antippt ---------- */
@@ -1197,7 +1195,7 @@
       const [pick, all] = (id || "").split(":"), add = l => round2(l.reduce((s, x) => s + x[2], 0));
       const own = items.filter(x => x[2] && (!pick || x[0] === pick)).sort((a, b) => b[2] - a[2]);
       const shown = all ? own : own.slice(0, 8), rest = own.slice(shown.length), most = Math.max(1, own.length ? own[0][2] : 1);
-      const kinds = Object.entries(names), sub = pick ? "" : kinds.map(([k, n]) => [add(items.filter(x => x[0] === k)), k === "start" ? n : k === "cash" ? "abgehoben" : n.toLowerCase()])
+      const kinds = Object.entries(names), sub = pick ? "" : kinds.map(([k, n]) => [add(items.filter(x => x[0] === k)), k === "start" ? n : k === "cash" ? "in die Rücklage" : n.toLowerCase()])
         .filter(([v]) => v).map(([v, n]) => `${formatEurShort(v)} ${n}`).join(" · ");
       return { title, value: formatEur(add(own)), sub,
         body: `<div class="seg-toggle" style="grid-template-columns: repeat(${kinds.length + 1}, 1fr)" role="group" aria-label="Nach Art filtern">${[["", "Alle"], ...kinds].map(([k, n]) => `<button type="button" class="seg-btn ${k === pick ? "active" : ""}" data-detail="${key}:${k}" aria-pressed="${k === pick}">${n}</button>`).join("")}</div>`
@@ -1209,7 +1207,7 @@
       const rows = (l, hideKind, accountId) => l.length ? newest(l).map(t => txRow(t, true, hideKind, accountId)).join("") : `<div class="empty-state">Keine Buchungen in diesem Monat.</div>`;
       if (type === "all") {
         const key = t => t.kind === "variable" ? `cat-${t.categoryId}` : t.kind === "neutral" ? "income" : t.kind === "transfer" ? `move-${getMove(t)}` : t.kind;
-        const label = t => t.kind === "variable" ? getCategoryDisplay(t) : t.kind === "special" ? "Sonderkosten" : { out: "Abhebungen", in: "Einzahlungen", other: "Umbuchungen" }[getMove(t)] || "Einnahmen";
+        const label = t => t.kind === "variable" ? getCategoryDisplay(t) : t.kind === "special" ? "Sonderkosten" : { out: getAccountDisplay(t), in: "Einzahlungen", other: "Umbuchungen" }[getMove(t)] || "Einnahmen";
         const found = new Map(txs.map(t => [key(t), label(t)])), keys = [...found.keys()].sort((a, b) => found.get(a).localeCompare(found.get(b), "de")), pick = found.has(id) ? id : "";
         const own = pick ? txs.filter(t => key(t) === pick) : txs, total = pick ? round2(own.reduce((s, t) => s + t.amount, 0)) : sums.spent;
         const cash = !pick.startsWith("cat-") && pick !== "special" ? 0 : round2(own.filter(t => !inBudget(t)).reduce((s, t) => s + t.amount, 0));
@@ -1235,12 +1233,12 @@
           button: skipped || isDue(f, ym) ? [skipped ? `Im ${month} doch abbuchen` : `Im ${month} aussetzen`, () => { toggleSkip(f, ym); showToast(skipped ? "Wird wieder mitgerechnet" : `Im ${month} ausgesetzt`); }] : undefined };
       }
       if (type === "top") {
-        const sheet = ranking("top", id, "Ausgaben", { fix: "Fix", var: "Variabel", once: "Einmalig", ...(sums.withdrawn ? { cash: "Abhebung" } : {}) }, [
-          ...sums.withdrawals.map(t => ["cash", t.description || "Abhebung", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`, t.description && t.description !== "Abhebung" ? "Abhebung" : ""]),
+        const sheet = ranking("top", id, "Ausgaben", { fix: "Fix", var: "Variabel", once: "Einmalig", ...(sums.withdrawn ? { cash: "Rücklage" } : {}) }, [
+          ...sums.withdrawals.map(t => ["cash", t.description || "Bargeld-Rücklage", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`, getAccountDisplay(t)]),
           ...getFixed(state.selectedMonth).map(f => ["fix", fixedName(f), f.amount, `data-detail="fix:${f.idx}"`]),
           ...[...new Set(txs.filter(t => t.kind === "variable" && inBudget(t)).map(t => t.categoryId))].map(c => {
             const cat = categories.find(x => x.id === c);
-            return ["var", cat ? cat.name : c, spentInCategory(txs, c), cat ? `data-detail="cat:${escapeHtml(c)}"` : ""];
+            return ["var", cat ? cat.name : c, spentInCategory(txs, c), `data-detail="${cat ? "cat:" : "all:cat-"}${escapeHtml(c)}"`];
           }),
           ...sums.specials.map(t => ["once", t.description || "Sonderkosten", t.amount, `data-edit-tx="${escapeHtml(t.id)}"`])
         ]);
@@ -1255,7 +1253,7 @@
         const own = txs.filter(t => t.kind === "variable" && inBudget(t)), names = [...new Set([...people.map(p => p.name), ...own.map(t => t.user)])];
         const sum = f => round2(own.filter(f).reduce((s, t) => s + t.amount, 0));
         return { title: "Laufende Ausgaben", value: formatEur(sums.varSpent),
-          body: list("Nach Person", "", names.map(n => listRow(n, "", formatEur(sum(t => t.user === n)))).join("")) + list("Nach Kategorie", "", categories.map(c => listRow(c.name, "", formatEur(sum(t => t.categoryId === c.id)))).join("")) };
+          body: list("Nach Person", "", names.map(n => listRow(n, "", formatEur(sum(t => t.user === n)))).join("")) + list("Nach Kategorie", "", [...categories, ...[...new Set(own.map(t => t.categoryId))].filter(c => !categories.some(x => x.id === c)).map(c => ({ id: c, name: c }))].map(c => listRow(c.name, "", formatEur(sum(t => t.categoryId === c.id)))).join("")) };
       }
       const a = accounts.find(x => x.id === id), { booked, scheduled } = getAccountParts(a), v = getBalance(id);
       const later = sortByDateTimeAsc(state.transactions.filter(t => t.date <= getTodayStr() && getAccountDelta(t, id) && isAfterBalance(t, a)));
@@ -1507,12 +1505,12 @@
         xlHead(["Einnahmen", "Betrag"]),
         ...(start ? [line(`Kontostand am Monatsanfang (${start.acc.name})`, start.amount)] : []), ...regular.map(i => line(i.name, i.amount)), line("Sondereinnahmen", extraIncome), ...(deposited ? [line("Einzahlungen aus Bargeld", deposited)] : []), line("Einnahmen gesamt", totalIncome, XL.total), [],
         xlHead(["Ausgaben", "Betrag"]),
-        line(`Fixkosten (${getFixed(state.selectedMonth).length} Posten)`, fixedTotal), line("Laufende Ausgaben", varSpent), line("Sonderkosten (einmalig)", specialSpent), ...(withdrawn ? [line("Abhebungen", withdrawn)] : []),
+        line(`Fixkosten (${getFixed(state.selectedMonth).length} Posten)`, fixedTotal), line("Laufende Ausgaben", varSpent), line("Sonderkosten (einmalig)", specialSpent), ...(withdrawn ? [line("In die Bargeld-Rücklage", withdrawn)] : []),
         line("Ausgaben gesamt", totalExpenses, XL.total), [],
         line("Saldo", totalIncome - totalExpenses, XL.total), [],
         ...block("Sondereinnahmen", extras, extraIncome),
         ...block("Sonderkosten (einmalig)", specials, specialSpent),
-        ...block("Abhebungen", withdrawals, withdrawn), ...block("Einzahlungen aus Bargeld", deposits, deposited),
+        ...block("In die Bargeld-Rücklage", withdrawals, withdrawn), ...block("Einzahlungen aus Bargeld", deposits, deposited),
         ...block("Bar bezahlt, ohne Budget", cashOnly, round2(cashOnly.reduce((s, t) => s + t.amount, 0))),
         ...block("Einnahmen ohne Budget", neutral, round2(neutral.reduce((s, t) => s + t.amount, 0))),
         xlHead(["Bargeld", "Betrag"]),
@@ -1586,7 +1584,7 @@
     const catField = document.getElementById("tx-cat-field");
     const userSelect = document.getElementById("tx-user");
 
-    let modalAccount = "konto", moveOther = false;
+    let modalAccount = "konto";
     const fromSelect = document.getElementById("tx-from"), toSelect = document.getElementById("tx-to");
     function setVisible(id, on) { document.getElementById(id).style.display = on ? "" : "none"; }
     function accountOptions(selected) {
@@ -1598,12 +1596,12 @@
       modalAccount = account;
       const transfer = modalKind === "transfer", income = modalKind === "income";
       setVisible("tx-paid-field", !transfer && !income);
-      const move = transfer ? (moveOther ? "other" : getMove({ kind: "transfer", account, to: target })) : "", ym = (document.getElementById("tx-date").value || getTodayStr()).slice(0, 7);
-      setVisible("tx-move", transfer); setVisible("tx-move-hint", transfer && move !== "other");
-      document.querySelectorAll("#tx-move [data-move]").forEach(b => b.classList.toggle("active", b.dataset.move === move));
-      document.getElementById("tx-move-hint").textContent = `${accountName(account)} an ${accountName(target)}.` + (!isCashOnly("cash", ym) ? "" : move === "out" ? " Senkt das Monatsbudget." : " Erhöht das Monatsbudget.");
-      setVisible("tx-from-field", move === "other");
-      setVisible("tx-to-field", move === "other" || income);
+      const move = transfer ? getMove({ kind: "transfer", account, to: target }) : "", ym = (document.getElementById("tx-date").value || getTodayStr()).slice(0, 7);
+      const counts = (move === "out" || move === "in") && isCashOnly("cash", ym);
+      setVisible("tx-move-hint", counts);
+      if (counts) document.getElementById("tx-move-hint").textContent = move === "out" ? "Erhöht eure Bargeld-Rücklage und senkt das Monatsbudget. Geld zum Ausgeben bucht ihr als Ausgabe „Abheben“." : "Kommt aus der Bargeld-Rücklage und erhöht das Monatsbudget.";
+      setVisible("tx-from-field", transfer);
+      setVisible("tx-to-field", transfer || income);
       setVisible("tx-special-field", !transfer && !income); setVisible("tx-income-hint", income && account !== "cash");
       setVisible("tx-cash-hint", !transfer && !income && isCashOnly(account, ym));
       setVisible("tx-neutral-field", income); setVisible("tx-next-field", income);
@@ -1627,16 +1625,11 @@
       if (modalKind === "income") setModalAccount(toSelect.value);
       else setModalAccount(fromSelect.value === toSelect.value ? accounts.find(a => a.id !== toSelect.value).id : fromSelect.value, toSelect.value);
     });
-    document.querySelectorAll("#tx-move [data-move]").forEach(b => b.addEventListener("click", () => {
-      moveOther = b.dataset.move === "other";
-      const other = accounts.find(a => a.id !== "konto" && a.id !== "cash");
-      if (moveOther) setModalAccount("konto", other ? other.id : "cash"); else setModalAccount(b.dataset.move === "in" ? "cash" : "konto");
-    }));
     function populateCategorySelect(selectedId) {
-      catSelect.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === selectedId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
+      catSelect.innerHTML = categories.map(c => `<option value="${c.id}" ${c.id === selectedId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("") + `<option ${selectedId === WITHDRAWAL ? "selected" : ""}>${WITHDRAWAL}</option>`;
     }
     function renderChips() {
-      const chips = modalKind === "variable" ? (categories.find(x => x.id === catSelect.value) || categories[0]).chips
+      const chips = modalKind === "variable" && catSelect.value === WITHDRAWAL ? ["Bankomat", "Bankschalter"] : modalKind === "variable" ? (categories.find(x => x.id === catSelect.value) || categories[0]).chips
         : modalKind === "special" ? SPECIAL_CATEGORY.chips
         : modalKind === "transfer" ? (modalAccount === "cash" ? ["Einzahlung"] : toSelect.value === "cash" ? ["Bankomat", "Bankschalter"] : ["Sparen", "Ausgleich"]) : ["Gehalt", "Rückerstattung", "Prämie", "Sonstiges"];
       chipsContainer.innerHTML = chips.map(l => `<button type="button" class="chip ${descInput.value.trim() === l ? "active" : ""}" data-chip="${l}">${l}</button>`).join("");
@@ -1647,12 +1640,13 @@
     }
     // Sonderkosten sind eine Ausgabe mit Häkchen. Gespeichert werden sie weiter als eigene Art.
     function setModalKind(kind, account = "konto") {
-      modalKind = kind; moveOther = false;
+      modalKind = kind;
       document.getElementById("tx-special").checked = kind === "special";
       if (kind !== "variable") document.getElementById("quick-strip").hidden = true;
       document.querySelectorAll("#tx-kind-toggle .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.kind === (kind === "special" ? "variable" : kind)));
       catField.style.display = kind === "variable" ? "block" : "none";
-      setModalAccount(account);
+      const save = accounts.find(a => a.id !== "konto" && a.id !== "cash");
+      if (kind === "transfer" && save) setModalAccount("konto", save.id); else setModalAccount(account);
     }
     document.getElementById("tx-special").addEventListener("change", e => setModalKind(e.target.checked ? "special" : "variable", modalAccount));
     function openModal(kind = "variable", categoryId = null, presetDesc = "", presetUser = "") {
@@ -1666,11 +1660,15 @@
       document.getElementById("tx-time").value = getCurrentTimeStr();
       renderChips(); modal.classList.add("open");
       setEditing(null);
-      document.getElementById("quick-strip").innerHTML = quickPresets.map((q, i) => `<button type="button" class="chip" data-quick-idx="${i}">${escapeHtml(q.label.replace(/^[^\p{L}]+/u, ""))}</button>`).join("");
+      document.getElementById("quick-strip").innerHTML = `<button type="button" class="chip" data-withdraw>Abheben</button>` + quickPresets.map((q, i) => `<button type="button" class="chip" data-quick-idx="${i}">${escapeHtml(q.label.replace(/^[^\p{L}]+/u, ""))}</button>`).join("");
       document.getElementById("quick-strip").hidden = kind !== "variable" || !!categoryId;
       setTimeout(() => document.getElementById("tx-amount").focus(), 60);
     }
     document.getElementById("quick-strip").addEventListener("click", (e) => {
+      const out = e.target.closest("[data-withdraw]");
+      if (out) { catSelect.value = WITHDRAWAL; descInput.value = ""; setModalAccount("konto"); }
+      document.querySelectorAll("#quick-strip .chip").forEach(b => b.classList.toggle("active", b === out));
+      if (out) document.getElementById("tx-amount").focus();
       const btn = e.target.closest("[data-quick-idx]"), preset = btn && quickPresets[Number(btn.dataset.quickIdx)];
       if (!preset) return;
       catSelect.value = preset.catId; descInput.value = preset.desc || ""; userSelect.value = preset.user;
@@ -1699,7 +1697,6 @@
       document.getElementById("tx-date").value = tx.date;
       document.getElementById("tx-time").value = tx.time || "00:00";
       descInput.value = tx.description || "";
-      moveOther = getMove(tx) === "other";
       setModalAccount(tx.account || "konto", tx.kind === "transfer" ? getTarget(tx) : undefined);
       setEditing(id);
       modal.classList.add("open");
